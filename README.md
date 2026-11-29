@@ -46,6 +46,30 @@ The Material 3 Expressive design uses tonal surface ramps in light and dark mode
 
 <img src="docs/images/material3-review-dark.png" width="260" alt="juken-re review card and session progress in dark mode">
 
+### Foldable & Unfolded Interface
+
+On unfolded foldables, tablets, and desktop screens, juken-re switches to an adaptive dual-pane layout powered by Jetpack WindowManager (`JukenFold`):
+
+- **Adaptive Navigation & Hinge-Aware Panes:** Moves navigation to a Material 3 Navigation Rail (`Reviews`, `Lessons`, `Extra Study`), splits the review deck and live **Study Companion** across any vertical fold or hinge (with configurable **Unfolded Card Side**), and switches to top/bottom **Tabletop Mode** when half-folded horizontally.
+- **Live Study Companion & Quick Controls:** Shows the answer, pronunciation chips, mnemonics, and **Item info** beside the card—softly blurred before reveal with a smooth crossfade—paired with external **Reveal** / **Missed** & **Correct** controls (`Swipe & Buttons`, `Swipe Only`, or `Buttons Only`).
+
+<p align="center">
+  <img src="docs/images/unfolded-review-demo.gif" width="640" alt="Unfolded dual-pane review demo showing the Navigation Rail, blurred Study Companion crossfade on reveal, and card progression">
+</p>
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="docs/images/unfolded-review-dark.png" width="420" alt="Unfolded dual-pane review in dark mode with revealed Study Companion mnemonic and answer controls"><br />
+      <sub><b>Dark mode</b> · Revealed Study Companion &amp; answer controls</sub>
+    </td>
+    <td align="center">
+      <img src="docs/images/unfolded-review-light.png" width="420" alt="Unfolded dual-pane review in light mode with blurred Study Companion before reveal"><br />
+      <sub><b>Light mode</b> · Pre-reveal blurred Study Companion</sub>
+    </td>
+  </tr>
+</table>
+
 As for the review stats below the cards; the top and bottom rows show **completed** review and card data respectively. A "card" represents a question, every single question asked in a review session comes in a card, it's basically a *review / review type* pair. (ie. for one vocab or kanji review, there are two cards - reading and meaning, for one radical or kana vocabulary review there is one card - meaning).
 
 The bars displays the percentage of the **completed** correct / incorrect reviews / cards respectively. A card is completed when you get it right, and a review is completed when you get all the cards for a review right. If you get a card wrong, it'll be requeued and asked again, and it won't be included in the percentage until you get it right. Same goes for reviews. Once you get a card / review right, it will be count as correct if you didn't submit an incorrect answer for it previously, otherwise, it'll be count as incorrect. (The number of incorrect answers you've submitted for a card / review isn't reflected on the bar - as it'll just count as one wrong answer - but it'll be submitted to WaniKani).
@@ -78,7 +102,7 @@ Juken is a cross-platform application, available natively on mobile platforms an
 
 ### Android
 
-The fork targets Android 17 (API 37) with a minimum of Android 7.0 (API 24). To try the fork, open the newest successful [Android test APK build](https://github.com/jc-tanedo/juken-re/actions/workflows/android-apk.yml?query=branch%3Aandroid-17-support), download `juken-android-test-apk` from **Artifacts**, and extract the APK. The workflow keeps only the newest test APK artifact.
+The fork targets Android 17 (API 37) with a minimum of Android 7.0 (API 24). Download the latest signed `arm64-v8a` APK directly from [GitHub Releases](https://github.com/jc-tanedo/juken-re/releases/latest), or grab an unreleased development build from the [Android test APK workflow](https://github.com/jc-tanedo/juken-re/actions/workflows/android-apk.yml) (**Artifacts**).
 
 On the `feature/android-voice-mode` branch, the test artifact is named `juken-voice-mode-test-apk`. Open **Try the demo** to test it with sample cards. Tap **Start voice mode** below the card, then say an English meaning or Japanese reading. Tap **Retry** within three seconds to discard a proposed miss, or say “Juken pass” (じゅけんパス) to count a miss and see the answer. If Japanese dictation returns an ambiguous kanji, Juken asks again and offers manual review.
 
