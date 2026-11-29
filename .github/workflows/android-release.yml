@@ -1,0 +1,113 @@
+name: Release Android APK
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Git tag to build and publish (e.g. v10.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: Build signed release APK
+    runs-on: [self-hosted, linux, x64, android]
+    timeout-minutes: 45
+    env:
+      CI: '1'
+      EXPO_OFFLINE: '1'
+
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --non-interactive
+
+      - name: Generate Android project
+        run: yarn expo prebuild --platform android --no-install
+
+      - name: Build release APK
+        working-directory: android
+        run: |
+          ./gradlew :app:assembleRelease --no-daemon --console=plain \
+            -PreactNativeArchitectures=arm64-v8a
+
+      - name: Verify APK signature
+        run: |
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify \
+            android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Prepare release assets
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          APK_NAME="juken-re-${VERSION}-android-arm64.apk"
+          mkdir -p release-assets
+          cp android/app/build/outputs/apk/release/app-release.apk "release-assets/${APK_NAME}"
+          (cd release-assets && sha256sum "${APK_NAME}" > SHA256SUMS)
+
+      - name: Upload release assets artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: release-assets
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download release assets artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: release-apk
+          path: release-assets
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          git tag -l --format='%(contents)' "$RELEASE_TAG" > release-notes.md
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/* --clobber
+            gh release edit "$RELEASE_TAG" --draft=false --latest
+          elif [ -s release-notes.md ]; then
+            gh release create "$RELEASE_TAG" --verify-tag --latest \
+              --title "juken-re ${VERSION} for Android" \
+              --notes-file release-notes.md \
+              release-assets/*
+          else
+            gh release create "$RELEASE_TAG" --verify-tag --latest \
+              --title "juken-re ${VERSION} for Android" \
+              --generate-notes \
+              release-assets/*
+          fi
