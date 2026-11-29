@@ -287,6 +287,7 @@ describe('Foldable adaptive layout components', () => {
       expect(hiddenJson).toContain('"position":"absolute"');
       expect(hiddenJson).toContain('"paddingHorizontal":22');
       expect(hiddenJson).toContain('"blur":8');
+      expect(hiddenJson).toContain('"textBreakStrategy":"simple"');
       expect(hiddenJson).toContain('Mountain');
       expect(hiddenJson).toContain('Three peaks rising.');
       expect(hiddenJson).toContain('Kyoko');

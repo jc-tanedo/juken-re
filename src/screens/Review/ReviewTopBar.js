@@ -74,7 +74,7 @@ const ReviewTopBar = ({
       textStyle={{ color: colors.onSurface }}
       left={(
         <View style={[styles.menuButton, { backgroundColor: colors.surfaceContainerHigh }]}>
-          <MaterialIcons name="menu" size={22} color={colors.onSurface} />
+          <MaterialIcons name="settings" size={22} color={colors.onSurface} />
         </View>
       )}
       leftOnPress={() => setMenuOpen(true)}
@@ -114,8 +114,8 @@ const ReviewTopBar = ({
             retrySubmission();
           } else if (buttonIndex === 2) {
             dialog({
-              webTitle: 'Unless you submitted your reviews elsewhere, your unsubmitted reviews will be lost. Are you sure ?',
-              mobileTitle: 'Are you sure ?',
+              webTitle: 'Unless you submitted your reviews elsewhere, your unsubmitted reviews will be lost. Are you sure?',
+              mobileTitle: 'Are you sure?',
               mobileMessage: 'Unless you submitted your reviews elsewhere, your unsubmitted reviews will be lost.',
               onConfirm: ignoreSubmissionErrors,
             });

@@ -1,5 +1,6 @@
 import React, { act } from 'react';
 import { Platform } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { createRoot } from 'test-renderer';
 import theme from 'src/common/theme';
 import { addSherpaOnnxRepo } from '../../plugins/withSherpaOnnxRepo';
@@ -88,6 +89,9 @@ describe('Material 3 Expressive theme tokens', () => {
     for (const scale of ['displayLarge', 'headlineMedium', 'titleLarge', 'titleSmall', 'bodyLarge', 'labelLarge', 'labelSmall']) {
       expect(theme.type[scale]).toBeDefined();
     }
+    if (Platform.OS === 'android') {
+      expect(theme.type.labelMedium.fontFamily).toBe('Roboto');
+    }
     expect(theme.shape).toMatchObject({ extraSmall: 4, small: 8, medium: 12, large: 16, extraLarge: 28, full: 9999 });
     expect(theme.elevation.level1).toBeDefined();
   });
@@ -129,6 +133,7 @@ describe('Material 3 Expressive components', () => {
     const root = createRoot();
 
     try {
+      await MaterialIcons.loadFont();
       for (const scheme of ['light', 'dark']) {
         mockScheme = scheme;
         await act(async () => {
@@ -289,6 +294,14 @@ describe('Material 3 Expressive components', () => {
       )[0];
       await act(async () => settingsBtn.props.onClick({ nativeEvent: {} }));
       expect(onOpenVoiceSettings).toHaveBeenCalledTimes(1);
+
+      const reviewSettingsBtn = root.container.queryAll(
+        node => node.props.accessibilityLabel === 'Review settings',
+      )[0];
+      expect(reviewSettingsBtn).toBeDefined();
+      const reviewSettingsJson = JSON.stringify(reviewSettingsBtn.toJSON());
+      expect(reviewSettingsJson).toContain(String.fromCodePoint(MaterialIcons.glyphMap.settings));
+      expect(reviewSettingsJson).not.toContain(String.fromCodePoint(MaterialIcons.glyphMap.menu));
 
       const json = JSON.stringify(root.container.toJSON());
       expect(json).toContain('Filled');

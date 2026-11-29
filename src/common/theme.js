@@ -135,28 +135,30 @@ const srsColors = {
   },
 };
 
+const androidFont = device({ android: { fontFamily: 'Roboto' } });
+
 const type = {
-  displayLarge: { fontSize: 48, lineHeight: 52, fontWeight: '800', letterSpacing: -1.5 },
-  displayMedium: { fontSize: 40, lineHeight: 46, fontWeight: '800', letterSpacing: -0.8 },
-  displaySmall: { fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.4 },
-  headlineLarge: { fontSize: 32, lineHeight: 38, fontWeight: '800', letterSpacing: -0.5 },
-  headlineMedium: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.3 },
-  headlineSmall: { fontSize: 24, lineHeight: 32, fontWeight: '700' },
-  titleLarge: { fontSize: 22, lineHeight: 28, fontWeight: '700' },
-  titleMedium: { fontSize: 16, lineHeight: 24, fontWeight: '700', letterSpacing: 0.15 },
-  titleSmall: { fontSize: 14, lineHeight: 20, fontWeight: '700', letterSpacing: 0.1 },
-  bodyLarge: { fontSize: 16, lineHeight: 24, letterSpacing: 0.15 },
-  bodyMedium: { fontSize: 14, lineHeight: 20, letterSpacing: 0.25 },
-  bodySmall: { fontSize: 12, lineHeight: 16, letterSpacing: 0.4 },
-  labelLarge: { fontSize: 14, lineHeight: 20, fontWeight: '700', letterSpacing: 0.1 },
-  labelMedium: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0.5 },
-  labelSmall: { fontSize: 11, lineHeight: 16, fontWeight: '700', letterSpacing: 0.5 },
+  displayLarge: { ...androidFont, fontSize: 48, lineHeight: 52, fontWeight: '800', letterSpacing: -1.5 },
+  displayMedium: { ...androidFont, fontSize: 40, lineHeight: 46, fontWeight: '800', letterSpacing: -0.8 },
+  displaySmall: { ...androidFont, fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.4 },
+  headlineLarge: { ...androidFont, fontSize: 32, lineHeight: 38, fontWeight: '800', letterSpacing: -0.5 },
+  headlineMedium: { ...androidFont, fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.3 },
+  headlineSmall: { ...androidFont, fontSize: 24, lineHeight: 32, fontWeight: '700' },
+  titleLarge: { ...androidFont, fontSize: 22, lineHeight: 28, fontWeight: '700' },
+  titleMedium: { ...androidFont, fontSize: 16, lineHeight: 24, fontWeight: '700', letterSpacing: 0.15 },
+  titleSmall: { ...androidFont, fontSize: 14, lineHeight: 20, fontWeight: '700', letterSpacing: 0.1 },
+  bodyLarge: { ...androidFont, fontSize: 16, lineHeight: 24, letterSpacing: 0.15 },
+  bodyMedium: { ...androidFont, fontSize: 14, lineHeight: 20, letterSpacing: 0.25 },
+  bodySmall: { ...androidFont, fontSize: 12, lineHeight: 16, letterSpacing: 0.4 },
+  labelLarge: { ...androidFont, fontSize: 14, lineHeight: 20, fontWeight: '700', letterSpacing: 0.1 },
+  labelMedium: { ...androidFont, fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0.2 },
+  labelSmall: { ...androidFont, fontSize: 11, lineHeight: 16, fontWeight: '700', letterSpacing: 0.2 },
   // Legacy aliases retained for existing consumers
-  display: { fontSize: 48, lineHeight: 52, fontWeight: '800', letterSpacing: -1.5 },
-  headline: { fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.5 },
-  title: { fontSize: 21, lineHeight: 28, fontWeight: '700' },
-  body: { fontSize: 16, lineHeight: 24 },
-  label: { fontSize: 14, lineHeight: 20, fontWeight: '700', letterSpacing: 0.1 },
+  display: { ...androidFont, fontSize: 48, lineHeight: 52, fontWeight: '800', letterSpacing: -1.5 },
+  headline: { ...androidFont, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.5 },
+  title: { ...androidFont, fontSize: 21, lineHeight: 28, fontWeight: '700' },
+  body: { ...androidFont, fontSize: 16, lineHeight: 24 },
+  label: { ...androidFont, fontSize: 14, lineHeight: 20, fontWeight: '700', letterSpacing: 0.1 },
 };
 
 const shape = {

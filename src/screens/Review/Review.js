@@ -286,7 +286,7 @@ const Review = ({ demo = false, stopDemo } = {}) => {
       {wrapUpMode ? (
         <Button
           variant="filled"
-          text="Disable Wrap-up Mode"
+          text="Disable Wrap-Up Mode"
           iconLeft={<MaterialIcons name="schedule" size={18} color={colors.onPrimary} />}
           onPress={() => toggleWrapUp(false)}
         />
@@ -299,7 +299,7 @@ const Review = ({ demo = false, stopDemo } = {}) => {
         />
       )}
       <Button
-        text="Logout"
+        text="Log Out"
         variant="text"
         onPress={handleLogout}
       />

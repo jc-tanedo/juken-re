@@ -113,7 +113,7 @@ const answerInputOptions = [
   {
     value: ANSWER_INPUT_BOTH,
     label: 'Swipe & Buttons',
-    description: 'Swipe left or right, or tap Missed and Correct buttons on the card.',
+    description: 'Swipe left or right, or tap Missed and Correct buttons below the card.',
   },
   {
     value: ANSWER_INPUT_SWIPE,
@@ -123,7 +123,7 @@ const answerInputOptions = [
   {
     value: ANSWER_INPUT_BUTTONS,
     label: 'Buttons Only',
-    description: 'Use Missed and Correct buttons on the card and disable swipe gestures.',
+    description: 'Use Missed and Correct buttons below the card and disable swipe gestures.',
   },
 ];
 
@@ -329,9 +329,9 @@ const ReviewMenu = ({
                     leftIcon: <MaterialIcons name="refresh" size={20} color={colors.onPrimaryContainer} />,
                     onPress: () => {
                       dialog({
-                        webTitle: 'Half completed reviews will be lost. Are you sure ?',
-                        mobileTitle: 'Are you sure ?',
-                        mobileMessage: 'Half completed reviews will be lost',
+                        webTitle: 'Half-completed reviews will be lost. Are you sure?',
+                        mobileTitle: 'Are you sure?',
+                        mobileMessage: 'Half-completed reviews will be lost.',
                         onConfirm: () => {
                           setMenuOpen(false);
                           setTimeout(() => {

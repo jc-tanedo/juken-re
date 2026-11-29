@@ -12,8 +12,8 @@ export default () => {
 
       window.onbeforeunload = () => {
         return (
-          'Unfinished reviews will be lost, ' +
-          'are you sure you want to proceed ?'
+          'Unfinished reviews will be lost. ' +
+          'Are you sure you want to proceed?'
         );
       }
     }

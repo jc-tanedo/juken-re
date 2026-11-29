@@ -249,7 +249,7 @@ androidTest('defaults Answer Controls to Swipe & Buttons and allows switching to
     const controlsRow = findByRoleAndText(root, 'button', 'Answer Controls');
     await act(async () => controlsRow.props.onClick({ nativeEvent: {} }));
     expect(JSON.stringify(root.container.toJSON())).toContain(
-      'Use Missed and Correct buttons on the card and disable swipe gestures.',
+      'Use Missed and Correct buttons below the card and disable swipe gestures.',
     );
 
     const buttonsOnlyOption = findByRoleAndText(root, 'radio', 'Buttons Only');

@@ -326,21 +326,30 @@ const StudyCompanionPane = ({
             <View style={styles.headerRow}>
               {subjectType && (
                 <View style={[styles.badge, { backgroundColor: subjectTheme?.container ?? colors.secondaryContainer }]}>
-                  <Text style={[theme.type.labelMedium, { color: subjectTheme?.foreground ?? colors.onSecondaryContainer }]}>
+                  <Text
+                    textBreakStrategy="simple"
+                    style={[theme.type.labelMedium, { color: subjectTheme?.foreground ?? colors.onSecondaryContainer }]}
+                  >
                     {TERMINOLOGY[subjectType] || subjectType}
                   </Text>
                 </View>
               )}
               {subjectLevel != null && (
                 <View style={[styles.badge, { backgroundColor: colors.surfaceContainerHigh }]}>
-                  <Text style={[theme.type.labelMedium, { color: colors.onSurfaceVariant }]}>
+                  <Text
+                    textBreakStrategy="simple"
+                    style={[theme.type.labelMedium, { color: colors.onSurfaceVariant }]}
+                  >
                     {`Level ${subjectLevel}`}
                   </Text>
                 </View>
               )}
               {!isRevealed && reviewType && (
                 <View style={[styles.badge, { backgroundColor: colors.surfaceContainerHigh }]}>
-                  <Text style={[theme.type.labelMedium, { color: colors.onSurfaceVariant }]}>
+                  <Text
+                    textBreakStrategy="simple"
+                    style={[theme.type.labelMedium, { color: colors.onSurfaceVariant }]}
+                  >
                     {extracted?.readingTypeLabel
                       ? `${TERMINOLOGY[reviewType]} · ${extracted.readingTypeLabel}`
                       : TERMINOLOGY[reviewType] || reviewType}
@@ -573,7 +582,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   badge: {
-    paddingHorizontal: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: theme.shape.full,
   },

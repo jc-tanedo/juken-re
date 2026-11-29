@@ -41,8 +41,8 @@ class App extends React.Component {
                   errorMessage={this.state.errorMessage}
                   description={
                     "Something went wrong and juken-re has crashed. Reporting " +
-                    "this error along with the screenshot of this screen and " +
-                    "steps of reproduction would be very much appreciated!"
+                    "this error along with a screenshot of this screen and " +
+                    "steps to reproduce would be very much appreciated!"
                   }
                 />
               )}
