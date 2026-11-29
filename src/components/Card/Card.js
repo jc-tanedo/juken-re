@@ -5,18 +5,18 @@ import { MaterialIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import theme from 'src/common/theme';
 import device from 'src/utils/device';
-import { KANJI, RADICAL, TERMINOLOGY, VOCAB } from 'src/common/constants';
+import { KANA_VOCAB, KANJI, RADICAL, TERMINOLOGY, VOCAB } from 'src/common/constants';
 import useColorScheme from 'src/hooks/useColorScheme';
 
 import CardCover from 'src/components/Card/CardCover';
 import CardHeader from 'src/components/Card/CardHeader';
 import Question from 'src/components/Card/Question';
-import LongPressButton from 'src/components/Button/LongPressButton';
 
 const subjectIcons = {
   [RADICAL]: 'category',
   [KANJI]: 'translate',
   [VOCAB]: 'menu-book',
+  [KANA_VOCAB]: 'menu-book',
 };
 
 const SwipeCuePill = ({ direction, label, containerColor, contentColor }) => (
@@ -39,10 +39,18 @@ const Card = ({
   reviewQuestion,
   reviewQuestionComponent,
   reviewAnswer,
+  readingTypeLabel,
+  synonymsText,
+  hasAudio,
+  playingAudio,
+  onPlayAudio,
+  onOpenDetails,
   meaningMnemonic,
   readingMnemonic,
   voiceControlled = false,
   quickMode,
+  allowSwipe = true,
+  largeTile = false,
 }) => {
   const {
     reveal,
@@ -97,7 +105,7 @@ const Card = ({
       {/* card contents */}
       <View style={styles.container}>
         <CardHeader
-          leftIcon={revealed ? (
+          leftIcon={revealed && allowSwipe ? (
             <SwipeCuePill
               direction="left"
               label="Missed"
@@ -105,7 +113,7 @@ const Card = ({
               contentColor={colors.onErrorContainer}
             />
           ) : null}
-          rightIcon={revealed ? (
+          rightIcon={revealed && allowSwipe ? (
             <SwipeCuePill
               direction="right"
               label="Correct"
@@ -113,20 +121,20 @@ const Card = ({
               contentColor={colors.onSuccessContainer}
             />
           ) : null}
-          centerText={revealed
+          centerText={revealed && allowSwipe
             ? (device('web') ? 'Arrow Keys' : 'Swipe')
             : (TERMINOLOGY[subjectType] || '')}
-          chipIcon={!revealed && subjectIconName ? (
+          chipIcon={(!revealed || !allowSwipe) && subjectIconName ? (
             <MaterialIcons
               name={subjectIconName}
               size={15}
               color={subjectTheme?.foreground ?? colors.onSecondaryContainer}
             />
           ) : null}
-          chipBackground={revealed
+          chipBackground={revealed && allowSwipe
             ? colors.surfaceContainerHigh
             : (subjectTheme?.container ?? colors.secondaryContainer)}
-          chipColor={revealed
+          chipColor={revealed && allowSwipe
             ? colors.onSurfaceVariant
             : (subjectTheme?.foreground ?? colors.onSecondaryContainer)}
         />
@@ -139,23 +147,20 @@ const Card = ({
             revealed={revealed}
             mnemonicToggled={mnemonicToggled}
             answer={reviewAnswer}
+            readingTypeLabel={readingTypeLabel}
+            synonymsText={synonymsText}
+            hasAudio={hasAudio}
+            playingAudio={playingAudio}
+            onPlayAudio={onPlayAudio}
+            onOpenDetails={onOpenDetails}
             question={reviewQuestion}
             questionComponent={reviewQuestionComponent}
             reviewType={reviewType}
             subjectType={subjectType}
             meaningMnemonic={meaningMnemonic}
             readingMnemonic={readingMnemonic}
+            largeTile={largeTile}
           />
-
-          <View style={styles.revealSlot}>
-            {!voiceControlled && !revealed && !quickMode && (
-              <LongPressButton
-                text="Reveal"
-                flashText={`Press and Hold${device('web') ? ' / Spacebar' : ''}`}
-                onComplete={reveal}
-              />
-            )}
-          </View>
         </Pressable>
       </View>
     </View>
@@ -170,10 +175,18 @@ Card.propTypes = {
   reviewQuestion: PropTypes.string,
   reviewQuestionComponent: PropTypes.any,
   reviewAnswer: PropTypes.string,
+  readingTypeLabel: PropTypes.string,
+  synonymsText: PropTypes.string,
+  hasAudio: PropTypes.bool,
+  playingAudio: PropTypes.bool,
+  onPlayAudio: PropTypes.func,
+  onOpenDetails: PropTypes.func,
   meaningMnemonic: PropTypes.string,
   readingMnemonic: PropTypes.string,
   voiceControlled: PropTypes.bool,
   quickMode: PropTypes.bool,
+  allowSwipe: PropTypes.bool,
+  largeTile: PropTypes.bool,
 };
 
 const styles = StyleSheet.create({
@@ -195,9 +208,6 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
-  },
-  revealSlot: {
-    height: 56,
   },
   cuePill: {
     flexDirection: 'row',

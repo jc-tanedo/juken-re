@@ -6,19 +6,29 @@ export default {
   userInterfaceStyle: "automatic",
   platforms: ["ios", "android", "web"],
   version: "10.0.1",
-  orientation: "portrait",
+  orientation: "default",
   icon: "./assets/wk4.png",
   plugins: [
     ["expo-build-properties", {
       android: {
         compileSdkVersion: 37,
         targetSdkVersion: 37,
+        buildArchs: ["arm64-v8a"],
+        useLegacyPackaging: true,
+        enableMinifyInReleaseBuilds: true,
+        enableShrinkResourcesInReleaseBuilds: true,
       },
     }],
     ["expo-splash-screen", {
       image: "./assets/wksplash4.png",
       resizeMode: "contain",
       backgroundColor: "#1ecbe1",
+    }],
+    ["expo-audio", {
+      microphonePermission: false,
+      recordAudioAndroid: false,
+      enableBackgroundRecording: false,
+      enableBackgroundPlayback: false,
     }],
     "./plugins/withSherpaOnnxRepo",
   ],

@@ -32,9 +32,13 @@ const Deck = ({
   cards = [],
   renderCard,
   dismissCard,
+  onReveal,
+  onRevealedChange,
+  actionsRef,
   swipe,
   interactive = true,
-  allowSkipping
+  allowSkipping,
+  allowSwipe = true,
 }) => {
   
   // dynamic window size
@@ -49,6 +53,20 @@ const Deck = ({
 
   const [dismissCount, setDismissCount] = useState(0);
 
+  const topCardId = _.get(cards[0], 'id');
+  const prevTopCardId = useRef(topCardId);
+  useEffect(() => {
+    if (prevTopCardId.current === topCardId) return;
+    prevTopCardId.current = topCardId;
+    setRevealed(false);
+    setMnemonicToggled(false);
+    setSwipeLock(!allowSkipping);
+  }, [topCardId, allowSkipping]);
+
+  useEffect(() => {
+    onRevealedChange?.(revealed);
+  }, [revealed, onRevealedChange]);
+
   // control dismiss of the top card
   const useDismiss = direction => {
     setRevealed(false);
@@ -62,6 +80,7 @@ const Deck = ({
   const useReveal = () => {
     setRevealed(true);
     setSwipeLock(false);
+    onReveal?.(cards[0]);
   }
 
   const useMnemonicToggle = () => {
@@ -82,6 +101,8 @@ const Deck = ({
   const dragRange = useDragRange({
     windowWidth,
     windowHeight,
+    deckWidth,
+    deckHeight,
   });
 
   // calculate stuff related to movement
@@ -123,6 +144,18 @@ const Deck = ({
     });
   }, [swipe, triggerSwipe]);
 
+  useEffect(() => {
+    if (!actionsRef) return undefined;
+    actionsRef.current = {
+      reveal: useReveal,
+      swipeLeft: triggerSwipeLeft,
+      swipeRight: triggerSwipeRight,
+    };
+    return () => {
+      actionsRef.current = null;
+    };
+  });
+
   // trigger keyboard shortcuts
   useEventListener({
     el: device('web') ? document : null,
@@ -159,7 +192,7 @@ const Deck = ({
         const [topCurrent, topNext] = [getTop(i), getTop(i - 1)];
         const [opCurrent, opNext] = [getOpacity(i), getOpacity(i - 1)];
         const [scCurrent, scNext] = [getScale(i), getScale(i - 1)];
-        const panHandlers = isFirstCard && (allowSkipping || !swipeLock) ? panResponder.panHandlers : {};
+        const panHandlers = isFirstCard && allowSwipe && (allowSkipping || !swipeLock) ? panResponder.panHandlers : {};
 
         const dynamicStyles = {
           zIndex: baseZIndex + (cards.length - i),
@@ -199,8 +232,12 @@ const Deck = ({
 };
 
 Deck.propTypes = {
-  style: PropTypes.object,
+  style: PropTypes.any,
   dismissCard: PropTypes.func,
+  onReveal: PropTypes.func,
+  onRevealedChange: PropTypes.func,
+  actionsRef: PropTypes.object,
+  allowSwipe: PropTypes.bool,
   cards: PropTypes.array,
   renderCard: PropTypes.func,
 };

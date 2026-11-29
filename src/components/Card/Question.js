@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import theme from 'src/common/theme';
 import { READING, TERMINOLOGY } from 'src/common/constants';
@@ -14,10 +14,17 @@ const Question = ({
   question,
   questionComponent,
   answer,
+  readingTypeLabel,
+  synonymsText,
+  hasAudio,
+  playingAudio,
+  onPlayAudio,
+  onOpenDetails,
   revealed,
   mnemonicToggled,
   meaningMnemonic,
   readingMnemonic,
+  largeTile = false,
 }) => {
   const colorScheme = useColorScheme();
   const colors = theme[colorScheme];
@@ -27,6 +34,15 @@ const Question = ({
   const tileFg = subject?.foreground ?? colors.onPrimaryContainer;
   const isLongQuestion = typeof question === 'string' && question.length > 3;
   const isReading = reviewType === READING;
+  const promptTitle = isReading && readingTypeLabel
+    ? `${TERMINOLOGY[reviewType]} · ${readingTypeLabel}`
+    : TERMINOLOGY[reviewType];
+  const renderedMiniComponent = React.isValidElement(questionComponent)
+    ? React.cloneElement(questionComponent, { size: 24, color: tileFg })
+    : questionComponent;
+  const renderedMainComponent = React.isValidElement(questionComponent)
+    ? React.cloneElement(questionComponent, { size: largeTile ? 68 : 56, color: tileFg })
+    : questionComponent;
 
   if (mnemonicToggled) {
     return (
@@ -36,12 +52,12 @@ const Question = ({
             {question ? (
               <Text style={[styles.miniTileText, { color: tileFg }]}>{question}</Text>
             ) : (
-              questionComponent
+              renderedMiniComponent
             )}
           </View>
           <View style={styles.mnemonicTitleCol}>
             <Text style={[theme.type.labelSmall, { color: colors.onSurfaceVariant }]}>
-              {TERMINOLOGY[reviewType]}
+              {promptTitle}
             </Text>
             <Text numberOfLines={2} style={[theme.type.titleMedium, { color: colors.onSurface }]}>
               {answer}
@@ -66,16 +82,21 @@ const Question = ({
 
   return (
     <View style={styles.wrapper}>
-      <View style={[styles.question, { backgroundColor: tileBg }]}>
-        <Text
-          style={[
-            styles.questionText,
-            isLongQuestion && styles.questionTextCompact,
-            { color: tileFg },
-          ]}
-        >
-          {question || questionComponent}
-        </Text>
+      <View style={[styles.question, largeTile && styles.questionLarge, { backgroundColor: tileBg }]}>
+        {question ? (
+          <Text
+            style={[
+              styles.questionText,
+              largeTile && styles.questionTextLarge,
+              isLongQuestion && (largeTile ? styles.questionTextCompactLarge : styles.questionTextCompact),
+              { color: tileFg },
+            ]}
+          >
+            {question}
+          </Text>
+        ) : (
+          renderedMainComponent
+        )}
       </View>
 
       <View style={styles.answer}>
@@ -88,11 +109,13 @@ const Question = ({
                 color={colors.primary}
               />
               <Text style={[theme.type.titleSmall, { color: colors.onSurface }]}>
-                {TERMINOLOGY[reviewType]}
+                {promptTitle}
               </Text>
             </View>
             <Text style={[theme.type.bodySmall, styles.helperText, { color: colors.onSurfaceVariant }]}>
-              {isReading ? 'Recall the Japanese reading' : 'Recall the English meaning'}
+              {isReading
+                ? (readingTypeLabel ? `Recall the ${readingTypeLabel} reading` : 'Recall the Japanese reading')
+                : 'Recall the English meaning'}
             </Text>
           </>
         )}
@@ -108,16 +131,73 @@ const Question = ({
             >
               {answer}
             </Text>
-            <View
-              style={[
-                styles.assistChip,
-                { backgroundColor: colors.surfaceContainerHigh, borderColor: colors.outlineVariant },
-              ]}
-            >
-              <MaterialIcons name="menu-book" size={16} color={colors.primary} />
-              <Text style={[theme.type.labelMedium, { color: colors.onSurface }]}>
-                {device('web') ? 'Mnemonic · Space' : 'Show mnemonic'}
+            {!isReading && !!synonymsText && (
+              <Text style={[theme.type.bodySmall, styles.synonymsText, { color: colors.onSurfaceVariant }]}>
+                Synonyms: {synonymsText}
               </Text>
+            )}
+            <View style={styles.assistRow}>
+              <View
+                style={[
+                  styles.assistChip,
+                  { backgroundColor: colors.surfaceContainerHigh, borderColor: colors.outlineVariant },
+                ]}
+              >
+                <MaterialIcons name="menu-book" size={16} color={colors.primary} />
+                <Text style={[theme.type.labelMedium, { color: colors.onSurface }]}>
+                  {device('web') ? 'Mnemonic · Space' : 'Show mnemonic'}
+                </Text>
+              </View>
+              {hasAudio && onPlayAudio && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Play pronunciation"
+                  onPress={e => {
+                    e?.stopPropagation?.();
+                    onPlayAudio();
+                  }}
+                  style={[
+                    styles.assistChip,
+                    {
+                      backgroundColor: playingAudio ? colors.primaryContainer : colors.surfaceContainerHigh,
+                      borderColor: colors.outlineVariant,
+                    },
+                  ]}
+                >
+                  <MaterialIcons
+                    name={playingAudio ? 'graphic-eq' : 'volume-up'}
+                    size={16}
+                    color={playingAudio ? colors.onPrimaryContainer : colors.primary}
+                  />
+                  <Text
+                    style={[
+                      theme.type.labelMedium,
+                      { color: playingAudio ? colors.onPrimaryContainer : colors.onSurface },
+                    ]}
+                  >
+                    Listen
+                  </Text>
+                </Pressable>
+              )}
+              {onOpenDetails && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Item info"
+                  onPress={e => {
+                    e?.stopPropagation?.();
+                    onOpenDetails();
+                  }}
+                  style={[
+                    styles.assistChip,
+                    { backgroundColor: colors.surfaceContainerHigh, borderColor: colors.outlineVariant },
+                  ]}
+                >
+                  <MaterialIcons name="info-outline" size={16} color={colors.primary} />
+                  <Text style={[theme.type.labelMedium, { color: colors.onSurface }]}>
+                    Item info
+                  </Text>
+                </Pressable>
+              )}
             </View>
           </>
         )}
@@ -132,10 +212,17 @@ Question.propTypes = {
   question: PropTypes.string,
   questionComponent: PropTypes.any,
   answer: PropTypes.string,
+  readingTypeLabel: PropTypes.string,
+  synonymsText: PropTypes.string,
+  hasAudio: PropTypes.bool,
+  playingAudio: PropTypes.bool,
+  onPlayAudio: PropTypes.func,
+  onOpenDetails: PropTypes.func,
   revealed: PropTypes.bool,
   mnemonicToggled: PropTypes.bool,
   meaningMnemonic: PropTypes.string,
   readingMnemonic: PropTypes.string,
+  largeTile: PropTypes.bool,
 };
 
 const styles = StyleSheet.create({
@@ -157,13 +244,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  questionLarge: {
+    minWidth: 184,
+    minHeight: 164,
+    paddingHorizontal: 34,
+    paddingVertical: 24,
+    borderRadius: 42,
+  },
   questionText: {
     textAlign: 'center',
     fontWeight: 'bold',
     fontSize: 56,
   },
+  questionTextLarge: {
+    fontSize: 68,
+  },
   questionTextCompact: {
     fontSize: 40,
+  },
+  questionTextCompactLarge: {
+    fontSize: 46,
   },
   answer: {
     minHeight: 48,
@@ -194,6 +294,16 @@ const styles = StyleSheet.create({
     lineHeight: 34,
     fontWeight: '700',
   },
+  assistRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 4,
+  },
+  synonymsText: {
+    textAlign: 'center',
+  },
   assistChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -202,7 +312,6 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: theme.shape.full,
     borderWidth: 1,
-    marginTop: 2,
   },
   mnemonicWrapper: {
     width: '100%',
