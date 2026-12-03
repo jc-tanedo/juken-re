@@ -376,12 +376,6 @@ const Review = ({ demo = false, stopDemo } = {}) => {
                 progressSlot={sessionProgressBox}
               />
 
-              <UndoSnackbar
-                visible={undoQueue.hasPending}
-                label={undoQueue.pendingLabel || 'Review recorded'}
-                onUndo={undoQueue.undo}
-              />
-
               {isQueueClear && (
                 layout.isWide ? (
                   <AdaptivePaneLayout
@@ -417,6 +411,12 @@ const Review = ({ demo = false, stopDemo } = {}) => {
                   </View>
                 )
               )}
+
+              <UndoSnackbar
+                visible={undoQueue.hasPending}
+                label={undoQueue.pendingLabel || 'Review recorded'}
+                onUndo={undoQueue.undo}
+              />
             </>
           )}
         </View>
@@ -455,6 +455,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   deckWrapper: {
+    position: 'relative',
     flex: 1,
     maxWidth: 520,
     width: '100%',

@@ -317,6 +317,11 @@ describe('Material 3 Expressive components', () => {
       expect(json).toContain('Vacation Mode is active');
       expect(json).toContain('Review forecast');
       expect(json).toContain('Undo');
+      const undoOverlay = root.container.queryAll(
+        node => node.props.pointerEvents === 'box-none' && JSON.stringify(node.toJSON()).includes('Undo last review'),
+      );
+      expect(undoOverlay).toHaveLength(1);
+      expect(JSON.stringify(undoOverlay[0].toJSON())).toContain('"position":"absolute"');
       expect(errorSpy).not.toHaveBeenCalled();
       expect(warnSpy).not.toHaveBeenCalled();
     } finally {

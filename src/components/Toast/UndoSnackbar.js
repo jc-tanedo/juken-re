@@ -9,27 +9,29 @@ const UndoSnackbar = ({ visible, label = 'Review recorded', onUndo }) => {
   if (!visible) return null;
 
   return (
-    <View
-      style={[
-        styles.bar,
-        { backgroundColor: colors.inverseSurface },
-        theme.elevation.level2,
-      ]}
-    >
-      <Text numberOfLines={1} style={[theme.type.bodyMedium, styles.label, { color: colors.inverseOnSurface }]}>
-        {label}
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Undo last review"
-        onPress={onUndo}
-        android_ripple={{ color: colors.ripple, borderless: true }}
-        style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+    <View pointerEvents="box-none" style={styles.overlay}>
+      <View
+        style={[
+          styles.bar,
+          { backgroundColor: colors.inverseSurface },
+          theme.elevation.level3,
+        ]}
       >
-        <Text style={[theme.type.labelLarge, { color: colors.inversePrimary }]}>
-          Undo
+        <Text numberOfLines={1} style={[theme.type.bodyMedium, styles.label, { color: colors.inverseOnSurface }]}>
+          {label}
         </Text>
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Undo last review"
+          onPress={onUndo}
+          android_ripple={{ color: colors.ripple, borderless: true }}
+          style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+        >
+          <Text style={[theme.type.labelLarge, { color: colors.inversePrimary }]}>
+            Undo
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 };
@@ -41,8 +43,17 @@ UndoSnackbar.propTypes = {
 };
 
 const styles = StyleSheet.create({
+  overlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    zIndex: 50,
+  },
   bar: {
     width: '100%',
+    maxWidth: 480,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -51,7 +62,6 @@ const styles = StyleSheet.create({
     paddingRight: 8,
     paddingVertical: 8,
     borderRadius: theme.shape.medium,
-    marginTop: 8,
   },
   label: {
     flex: 1,
