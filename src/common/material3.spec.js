@@ -17,7 +17,7 @@ import SelectionDialog from 'src/components/SelectionDialog/SelectionDialog';
 import ReviewTopBar from 'src/screens/Review/ReviewTopBar';
 import VacationBanner from 'src/screens/Review/VacationBanner';
 import ForecastCard from 'src/screens/Review/ForecastCard';
-import UndoSnackbar from 'src/components/Toast/UndoSnackbar';
+import UndoSnackbar, { UNDO_SNACKBAR_HEIGHT, UNDO_SNACKBAR_LANE } from 'src/components/Toast/UndoSnackbar';
 import ModeBar from 'src/components/ModeBar/ModeBar';
 import { parseSpeechMode, modeIdFor, speechProviders } from 'src/features/voice/speechProviders';
 import { APPRENTICE, KANA_VOCAB, KANJI, MEANING, RADICAL, READING, VOCAB } from 'src/common/constants';
@@ -317,11 +317,14 @@ describe('Material 3 Expressive components', () => {
       expect(json).toContain('Vacation Mode is active');
       expect(json).toContain('Review forecast');
       expect(json).toContain('Undo');
+      expect(UNDO_SNACKBAR_LANE).toBeGreaterThan(UNDO_SNACKBAR_HEIGHT);
       const undoOverlay = root.container.queryAll(
         node => node.props.pointerEvents === 'box-none' && JSON.stringify(node.toJSON()).includes('Undo last review'),
       );
       expect(undoOverlay).toHaveLength(1);
-      expect(JSON.stringify(undoOverlay[0].toJSON())).toContain('"position":"absolute"');
+      const undoOverlayJson = JSON.stringify(undoOverlay[0].toJSON());
+      expect(undoOverlayJson).toContain('"position":"absolute"');
+      expect(undoOverlayJson).toContain(`"minHeight":${UNDO_SNACKBAR_HEIGHT}`);
       expect(errorSpy).not.toHaveBeenCalled();
       expect(warnSpy).not.toHaveBeenCalled();
     } finally {

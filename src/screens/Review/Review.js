@@ -10,7 +10,8 @@ import Bar from 'src/components/Bar/Bar';
 import StudyDeck from 'src/components/Deck/StudyDeck';
 import AdaptivePaneLayout from 'src/components/Layout/AdaptivePaneLayout';
 import SrsStages from 'src/components/Toast/SrsStages';
-import UndoSnackbar from 'src/components/Toast/UndoSnackbar';
+import UndoSnackbar, { UNDO_SNACKBAR_LANE } from 'src/components/Toast/UndoSnackbar';
+import { isWeb } from 'src/utils/device';
 import VacationBanner from 'src/screens/Review/VacationBanner';
 import ForecastCard from 'src/screens/Review/ForecastCard';
 import useColorScheme from 'src/hooks/useColorScheme';
@@ -325,6 +326,7 @@ const Review = ({ demo = false, stopDemo } = {}) => {
         style={[
           styles.page,
           { backgroundColor: colors.surface },
+          !isWeb() && !layout.showRail && styles.pageCompactBottom,
         ]}
       >
         <View style={[styles.deckWrapper, { maxWidth: layout.isWide ? 1160 : 520 }]}>
@@ -358,66 +360,68 @@ const Review = ({ demo = false, stopDemo } = {}) => {
           {loadingReviews ? (
             <Message loading style={styles.inlineLoading} />
           ) : (
-            <>
-              <StudyDeck
-                studyDeck={studyDeck}
-                subjectsDict={subjectsDict}
-                studyMaterials={studyMaterials}
-                token={token}
-                preferredVoiceActorId={preferredVoiceActorId}
-                speechModeLabel={activeSpeechMode.label}
-                skipMode={skipMode}
-                quickMode={quickMode}
-                deckStyle={styles.deck}
-                onOpenVoiceSettings={() => openMenu(true, 'voice')}
-                layout={layout}
-                cardSide={unfoldedCardSide}
-                answerInputMode={answerInputMode}
-                progressSlot={sessionProgressBox}
-              />
+            <View style={styles.studyStage}>
+              <View style={styles.studyStageContent}>
+                <StudyDeck
+                  studyDeck={studyDeck}
+                  subjectsDict={subjectsDict}
+                  studyMaterials={studyMaterials}
+                  token={token}
+                  preferredVoiceActorId={preferredVoiceActorId}
+                  speechModeLabel={activeSpeechMode.label}
+                  skipMode={skipMode}
+                  quickMode={quickMode}
+                  deckStyle={styles.deck}
+                  onOpenVoiceSettings={() => openMenu(true, 'voice')}
+                  layout={layout}
+                  cardSide={unfoldedCardSide}
+                  answerInputMode={answerInputMode}
+                  progressSlot={sessionProgressBox}
+                />
 
-              {isQueueClear && (
-                layout.isWide ? (
-                  <AdaptivePaneLayout
-                    layout={layout}
-                    allowTabletop={false}
-                    primary={(
-                      <View style={styles.clearPane}>
-                        {queueClearCard}
-                        {queueClearControls}
-                      </View>
-                    )}
-                    secondary={(!wrapUpMode || sessionProgressBox) ? (
-                      <ScrollView
-                        style={styles.clearScroll}
-                        contentContainerStyle={styles.clearScrollContent}
-                        showsVerticalScrollIndicator={false}
-                      >
-                        {!wrapUpMode && (
-                          <ForecastCard forecast={forecast} loading={forecastLoading} />
-                        )}
-                        {sessionProgressBox}
-                      </ScrollView>
-                    ) : null}
-                  />
-                ) : (
-                  <View style={styles.clearWrapper}>
-                    {queueClearCard}
-                    {!wrapUpMode && (
-                      <ForecastCard forecast={forecast} loading={forecastLoading} />
-                    )}
-                    {sessionProgressBox}
-                    {queueClearControls}
-                  </View>
-                )
-              )}
+                {isQueueClear && (
+                  layout.isWide ? (
+                    <AdaptivePaneLayout
+                      layout={layout}
+                      allowTabletop={false}
+                      primary={(
+                        <View style={styles.clearPane}>
+                          {queueClearCard}
+                          {queueClearControls}
+                        </View>
+                      )}
+                      secondary={(!wrapUpMode || sessionProgressBox) ? (
+                        <ScrollView
+                          style={styles.clearScroll}
+                          contentContainerStyle={styles.clearScrollContent}
+                          showsVerticalScrollIndicator={false}
+                        >
+                          {!wrapUpMode && (
+                            <ForecastCard forecast={forecast} loading={forecastLoading} />
+                          )}
+                          {sessionProgressBox}
+                        </ScrollView>
+                      ) : null}
+                    />
+                  ) : (
+                    <View style={styles.clearWrapper}>
+                      {queueClearCard}
+                      {!wrapUpMode && (
+                        <ForecastCard forecast={forecast} loading={forecastLoading} />
+                      )}
+                      {sessionProgressBox}
+                      {queueClearControls}
+                    </View>
+                  )
+                )}
+              </View>
 
               <UndoSnackbar
                 visible={undoQueue.hasPending}
                 label={undoQueue.pendingLabel || 'Review recorded'}
                 onUndo={undoQueue.undo}
               />
-            </>
+            </View>
           )}
         </View>
       </Page>
@@ -438,6 +442,21 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  pageCompactBottom: {
+    paddingBottom: 8,
+  },
+  studyStage: {
+    position: 'relative',
+    flex: 1,
+    width: '100%',
+    minHeight: 0,
+  },
+  studyStageContent: {
+    flex: 1,
+    width: '100%',
+    minHeight: 0,
+    paddingVertical: UNDO_SNACKBAR_LANE,
   },
   noReviewsContainer: {
     width: '100%',

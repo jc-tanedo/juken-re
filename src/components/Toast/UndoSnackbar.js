@@ -4,6 +4,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import theme from 'src/common/theme';
 import useColorScheme from 'src/hooks/useColorScheme';
 
+export const UNDO_SNACKBAR_HEIGHT = 44;
+export const UNDO_SNACKBAR_LANE = 52; // 44dp bar + 8dp clearance above it
+
 const UndoSnackbar = ({ visible, label = 'Review recorded', onUndo }) => {
   const colors = theme[useColorScheme()];
   if (!visible) return null;
@@ -23,6 +26,7 @@ const UndoSnackbar = ({ visible, label = 'Review recorded', onUndo }) => {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Undo last review"
+          hitSlop={6}
           onPress={onUndo}
           android_ripple={{ color: colors.ripple, borderless: true }}
           style={({ pressed }) => [styles.action, pressed && styles.pressed]}
@@ -54,13 +58,14 @@ const styles = StyleSheet.create({
   bar: {
     width: '100%',
     maxWidth: 480,
+    minHeight: UNDO_SNACKBAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
     paddingLeft: 16,
     paddingRight: 8,
-    paddingVertical: 8,
+    paddingVertical: 6,
     borderRadius: theme.shape.medium,
   },
   label: {
@@ -68,7 +73,7 @@ const styles = StyleSheet.create({
   },
   action: {
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 5,
     borderRadius: theme.shape.full,
   },
   pressed: {
