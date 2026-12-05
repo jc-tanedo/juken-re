@@ -5,7 +5,7 @@ export default {
   slug: "juken-re",
   userInterfaceStyle: "automatic",
   platforms: ["ios", "android", "web"],
-  version: "10.1.2",
+  version: "10.2.0",
   orientation: "default",
   icon: "./assets/wk4.png",
   plugins: [
