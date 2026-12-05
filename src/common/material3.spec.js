@@ -244,7 +244,7 @@ describe('Material 3 Expressive components', () => {
               <TextWithMarkups text="Use <radical>ground</radical> and <vocabulary>word</vocabulary>." />
               <VoicePanel
                 state={{ phase: 'off', message: '', detail: '' }}
-                session={{ start: () => {}, stop: () => {}, pass: () => {}, retry: () => {} }}
+                controls={{ start: () => {}, stop: () => {}, pass: () => {}, retry: () => {} }}
                 colors={theme[scheme]}
                 engineLabel="Parakeet"
                 onOpenVoiceSettings={onOpenVoiceSettings}
@@ -252,8 +252,13 @@ describe('Material 3 Expressive components', () => {
               {['listening', 'speaking', 'processing', 'correction', 'correct', 'answer', 'manual'].map(phase => (
                 <VoicePanel
                   key={phase}
-                  state={{ phase, message: `Phase ${phase}`, detail: phase === 'speaking' ? '“tree”' : '' }}
-                  session={{ start: () => {}, stop: () => {}, pass: () => {}, retry: () => {} }}
+                  state={{
+                    phase,
+                    message: `Phase ${phase}`,
+                    detail: phase === 'speaking' ? '“tree”' : '',
+                    action: phase === 'correction' ? 'retry' : ['listening', 'speaking', 'processing'].includes(phase) ? 'pass' : null,
+                  }}
+                  controls={{ start: () => {}, stop: () => {}, pass: () => {}, retry: () => {} }}
                   colors={theme[scheme]}
                   engineLabel="Parakeet"
                 />

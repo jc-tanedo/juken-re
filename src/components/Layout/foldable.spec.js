@@ -52,7 +52,7 @@ const sampleAudio = {
 
 const sampleVoice = {
   state: { phase: 'off', message: '', detail: '' },
-  session: { start: jest.fn(), stop: jest.fn(), pass: jest.fn(), retry: jest.fn() },
+  controls: { start: jest.fn(), stop: jest.fn(), pass: jest.fn(), retry: jest.fn() },
 };
 
 function findButton(root, label) {
@@ -188,7 +188,7 @@ describe('Foldable adaptive layout components', () => {
       topCard: { id: 'card-1', reviewType: MEANING },
       topSubject: sampleSubject,
       isTopRevealed: false,
-      setTopCardRevealed: jest.fn(),
+      manual: { allowSwipe: true, showActionBar: true, showReveal: true },
       expandedDetails: false,
       setExpandedDetails: jest.fn(),
       deckActionsRef: { current: null },
@@ -197,7 +197,6 @@ describe('Foldable adaptive layout components', () => {
       detailsSubject: null,
       openDetails: jest.fn(),
       closeDetails: jest.fn(),
-      onRevealCard: jest.fn(),
     };
 
     try {
@@ -260,8 +259,7 @@ describe('Foldable adaptive layout components', () => {
       ? jest.spyOn(Platform, 'Version', 'get').mockReturnValue(35)
       : null;
     const onToggleExpandedDetails = jest.fn();
-    const deckActions = { reveal: jest.fn(), swipeLeft: jest.fn(), swipeRight: jest.fn() };
-    const deckActionsRef = { current: deckActions };
+    const manual = { reveal: jest.fn(), miss: jest.fn(), correct: jest.fn() };
     const root = createRoot();
 
     const baseProps = {
@@ -272,7 +270,7 @@ describe('Foldable adaptive layout components', () => {
       audio: sampleAudio,
       voice: sampleVoice,
       speechModeLabel: 'Parakeet',
-      deckActionsRef,
+      manual,
       onToggleExpandedDetails,
       progressSlot: <Text>Progress 1/10</Text>,
     };
@@ -341,18 +339,20 @@ describe('Foldable adaptive layout components', () => {
       }
 
       await act(async () => {
-        root.render(<StudyCompanionPane {...baseProps} isTabletop isRevealed={false} />);
+        root.render(<StudyCompanionPane {...baseProps} isTabletop isRevealed={false}
+          manual={{ ...manual, showReveal: true }} />);
       });
       await act(async () => findButton(root, 'Reveal Answer').props.onClick({ nativeEvent: {} }));
-      expect(deckActions.reveal).toHaveBeenCalledTimes(1);
+      expect(manual.reveal).toHaveBeenCalledTimes(1);
 
       await act(async () => {
-        root.render(<StudyCompanionPane {...baseProps} isTabletop isRevealed />);
+        root.render(<StudyCompanionPane {...baseProps} isTabletop isRevealed
+          manual={{ ...manual, showGrades: true }} />);
       });
       await act(async () => findButton(root, 'Missed').props.onClick({ nativeEvent: {} }));
       await act(async () => findButton(root, 'Correct').props.onClick({ nativeEvent: {} }));
-      expect(deckActions.swipeLeft).toHaveBeenCalledTimes(1);
-      expect(deckActions.swipeRight).toHaveBeenCalledTimes(1);
+      expect(manual.miss).toHaveBeenCalledTimes(1);
+      expect(manual.correct).toHaveBeenCalledTimes(1);
 
       expect(errorSpy).not.toHaveBeenCalled();
       expect(warnSpy).not.toHaveBeenCalled();
@@ -370,17 +370,27 @@ describe('Foldable adaptive layout components', () => {
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const root = createRoot();
     const deckActionsRef = { current: null };
-    const onRevealCard = jest.fn();
-    const setTopCardRevealed = jest.fn();
+    const reveal = jest.fn();
+    const miss = jest.fn();
+    const correct = jest.fn();
     const compactLayout = computeLayoutMode({ width: 390, height: 844 });
 
-    const makeStudyDeck = isTopRevealed => ({
+    const makeStudyDeck = (isTopRevealed, mode = ANSWER_INPUT_BOTH) => ({
       voice: sampleVoice,
       cards: [{ id: 'card-1', review: { id: 1, data: { subject_id: 42 } }, reviewType: MEANING }],
       topCard: { id: 'card-1', reviewType: MEANING },
       topSubject: sampleSubject,
       isTopRevealed,
-      setTopCardRevealed,
+      manual: {
+        revealed: isTopRevealed,
+        allowSwipe: mode !== ANSWER_INPUT_BUTTONS,
+        showActionBar: true,
+        showReveal: !isTopRevealed,
+        showGrades: isTopRevealed && mode !== ANSWER_INPUT_SWIPE,
+        reveal,
+        miss,
+        correct,
+      },
       expandedDetails: false,
       setExpandedDetails: jest.fn(),
       deckActionsRef,
@@ -389,7 +399,6 @@ describe('Foldable adaptive layout components', () => {
       detailsSubject: null,
       openDetails: jest.fn(),
       closeDetails: jest.fn(),
-      onRevealCard,
     });
 
     try {
@@ -399,7 +408,6 @@ describe('Foldable adaptive layout components', () => {
             studyDeck={makeStudyDeck(false)}
             subjectsDict={{ 42: sampleSubject }}
             layout={compactLayout}
-            answerInputMode={ANSWER_INPUT_BOTH}
           />,
         );
       });
@@ -410,16 +418,15 @@ describe('Foldable adaptive layout components', () => {
       await act(async () => {
         root.render(
           <StudyDeck
-            studyDeck={makeStudyDeck(false)}
+            studyDeck={makeStudyDeck(false, ANSWER_INPUT_BUTTONS)}
             subjectsDict={{ 42: sampleSubject }}
             layout={compactLayout}
             quickMode
-            answerInputMode={ANSWER_INPUT_BUTTONS}
           />,
         );
       });
       await act(async () => findButton(root, 'Reveal').props.onClick({ nativeEvent: {} }));
-      expect(onRevealCard).toHaveBeenCalledTimes(1);
+      expect(reveal).toHaveBeenCalledTimes(1);
 
       await act(async () => {
         root.render(
@@ -427,25 +434,21 @@ describe('Foldable adaptive layout components', () => {
             studyDeck={makeStudyDeck(true)}
             subjectsDict={{ 42: sampleSubject }}
             layout={compactLayout}
-            answerInputMode={ANSWER_INPUT_BOTH}
           />,
         );
       });
       expect(findButton(root, 'Reveal')).toBeUndefined();
-      const swipeLeftSpy = jest.spyOn(deckActionsRef.current, 'swipeLeft').mockImplementation(() => {});
-      const swipeRightSpy = jest.spyOn(deckActionsRef.current, 'swipeRight').mockImplementation(() => {});
       await act(async () => findButton(root, 'Missed').props.onClick({ nativeEvent: {} }));
       await act(async () => findButton(root, 'Correct').props.onClick({ nativeEvent: {} }));
-      expect(swipeLeftSpy).toHaveBeenCalledTimes(1);
-      expect(swipeRightSpy).toHaveBeenCalledTimes(1);
+      expect(miss).toHaveBeenCalledTimes(1);
+      expect(correct).toHaveBeenCalledTimes(1);
 
       await act(async () => {
         root.render(
           <StudyDeck
-            studyDeck={makeStudyDeck(true)}
+            studyDeck={makeStudyDeck(true, ANSWER_INPUT_BUTTONS)}
             subjectsDict={{ 42: sampleSubject }}
             layout={compactLayout}
-            answerInputMode={ANSWER_INPUT_BUTTONS}
           />,
         );
       });
@@ -457,10 +460,9 @@ describe('Foldable adaptive layout components', () => {
       await act(async () => {
         root.render(
           <StudyDeck
-            studyDeck={makeStudyDeck(true)}
+            studyDeck={makeStudyDeck(true, ANSWER_INPUT_SWIPE)}
             subjectsDict={{ 42: sampleSubject }}
             layout={compactLayout}
-            answerInputMode={ANSWER_INPUT_SWIPE}
           />,
         );
       });

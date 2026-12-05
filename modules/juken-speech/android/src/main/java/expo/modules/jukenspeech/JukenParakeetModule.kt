@@ -1,12 +1,7 @@
 package expo.modules.jukenspeech
 
-import android.annotation.SuppressLint
-import android.media.AudioFormat
-import android.media.AudioRecord
-import android.media.MediaRecorder
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
@@ -28,7 +23,6 @@ class JukenParakeetModule : Module() {
   private val worker = Executors.newSingleThreadExecutor()
   private val generation = AtomicLong()
   private val root: File get() = File(requireNotNull(appContext.reactContext).noBackupFilesDir, "parakeet")
-  private val rate = 16000
   private val vadWindowSamples = 512
 
   // Model operations all run on worker. Keep at most one recognizer and VAD warm.
@@ -55,7 +49,7 @@ class JukenParakeetModule : Module() {
       loadedPath = null
       val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
       val config = OfflineRecognizerConfig(
-        featConfig = FeatureConfig(sampleRate = rate, featureDim = 80),
+        featConfig = FeatureConfig(sampleRate = OFFLINE_SAMPLE_RATE, featureDim = 80),
         modelConfig = ParakeetModels.modelConfig(installed, threads),
       )
       loadedRecognizer = OfflineRecognizer(assetManager = null, config = config)
@@ -78,7 +72,7 @@ class JukenParakeetModule : Module() {
           windowSize = vadWindowSamples,
           maxSpeechDuration = 10.0f,
         ),
-        sampleRate = rate,
+        sampleRate = OFFLINE_SAMPLE_RATE,
         numThreads = 1,
         provider = "cpu",
       )
@@ -139,7 +133,6 @@ class JukenParakeetModule : Module() {
     }
   }
 
-  @SuppressLint("MissingPermission")
   private fun capture(
     installed: ParakeetModels.InstalledModel,
     token: Long,
@@ -156,35 +149,18 @@ class JukenParakeetModule : Module() {
     val vad = vadFor(installed.vadFile)
     vad.reset()
 
-    val channel = AudioFormat.CHANNEL_IN_MONO
-    val format = AudioFormat.ENCODING_PCM_16BIT
-    val minimum = AudioRecord.getMinBufferSize(rate, channel, format)
-    check(minimum > 0)
     val readShorts = ShortArray(vadWindowSamples * 2)
     val byteScratch = if (shareAudio) ByteArray(readShorts.size * 2) else null
     val audio = if (shareAudio) ByteArrayOutputStream() else null
     val vadWindow = FloatArray(vadWindowSamples)
     var vadFill = 0
 
-    val recorder = AudioRecord(
-      MediaRecorder.AudioSource.VOICE_RECOGNITION,
-      rate,
-      channel,
-      format,
-      maxOf(minimum, readShorts.size * 2 * 4),
-    )
-
     var segmentSamples: FloatArray? = null
-    try {
-      check(recorder.state == AudioRecord.STATE_INITIALIZED)
-      recorder.startRecording()
-      check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING)
-      activity("ready")
+    offlineMicrophone.capture(readShorts.size * 2, ::active, { activity("ready") }) { recorder, canRead ->
       var speakingNotified = false
-      val deadline = SystemClock.elapsedRealtime() + 15000
 
-      while (active() && SystemClock.elapsedRealtime() < deadline) {
-        val count = recorder.read(readShorts, 0, readShorts.size)
+      while (canRead()) {
+        val count = recorder.read(readShorts)
         check(count >= 0)
         if (count == 0) continue
 
@@ -225,12 +201,6 @@ class JukenParakeetModule : Module() {
           segmentSamples = segment.samples
         }
       }
-    } finally {
-      try {
-        if (recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) recorder.stop()
-      } finally {
-        recorder.release()
-      }
     }
 
     if (!active()) return mapOf("status" to "cancelled")
@@ -246,7 +216,7 @@ class JukenParakeetModule : Module() {
     activity("processing")
     val stream = recognizer.createStream()
     val finalText = try {
-      stream.acceptWaveform(samples, rate)
+      stream.acceptWaveform(samples, OFFLINE_SAMPLE_RATE)
       recognizer.decode(stream)
       recognizer.getResult(stream).text.trim()
     } finally {

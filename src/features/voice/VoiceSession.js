@@ -3,21 +3,33 @@ import { gradeSpeech } from './gradeSpeech';
 
 export const correctionMs = 3000;
 const capturePhases = ['preparing', 'listening', 'speaking', 'processing'];
-export const canPass = phase => capturePhases.includes(phase);
-export const isVoiceCapturePhase = phase => phase === 'starting' || capturePhases.includes(phase);
-const off = { phase: 'off' };
+const canPass = phase => capturePhases.includes(phase);
+
+function snapshot(phase, message = '', detail = '') {
+  return {
+    phase,
+    message,
+    detail,
+    controlsCard: phase !== 'off' && phase !== 'manual',
+    answerRevealed: phase === 'correct' || phase === 'answer',
+    captureActive: phase === 'starting' || canPass(phase),
+    action: phase === 'correction' ? 'retry' : canPass(phase) ? 'pass' : null,
+  };
+}
+
+export const initialVoiceState = snapshot('off');
 
 export default class VoiceSession {
   constructor(service, publish, callbacks) {
     this.service = service;
     this.publish = publish;
     this.callbacks = callbacks;
-    this.state = off;
+    this.state = initialVoiceState;
     this.generation = 0;
   }
 
   show(phase, message = '', detail = '') {
-    this.state = { phase, message, detail };
+    this.state = snapshot(phase, message, detail);
     this.publish(this.state);
   }
 
@@ -50,10 +62,28 @@ export default class VoiceSession {
   }
 
   stop() {
-    const committed = this.state.phase === 'correct' || this.state.phase === 'answer';
     this.invalidate();
     this.show('off');
-    if (committed) this.callbacks.advance();
+    this.finishFeedback();
+  }
+
+  finishFeedback() {
+    if (!this.feedbackPending) return;
+    this.feedbackPending = false;
+    this.callbacks.advance();
+  }
+
+  acceptGrade(turn, correct, fromVoice) {
+    if (!turn || turn !== this.turn || this.gradedTurn === turn) return false;
+    this.gradedTurn = turn;
+    if (this.callbacks.commit(turn, correct, fromVoice)) return true;
+    this.gradedTurn = null;
+    return false;
+  }
+
+  gradeManually(turn, correct) {
+    if (this.state.controlsCard || !this.acceptGrade(turn, correct, false)) return;
+    this.callbacks.advance();
   }
 
   async listen(previous = null, retry = previous != null) {
@@ -124,7 +154,8 @@ export default class VoiceSession {
     this.invalidate();
     const generation = this.generation;
     const { answer } = this.callbacks.answers();
-    if (!this.callbacks.commit(turn, correct)) return this.show('off');
+    if (!this.acceptGrade(turn, correct, true)) return this.show('off');
+    this.feedbackPending = true;
     if (correct) this.show('correct', 'Correct', message);
     else this.show('answer', message || 'Incorrect', 'Answer · ' + answer);
     this.timer = setTimeout(() => {
@@ -134,7 +165,7 @@ export default class VoiceSession {
         finish: () => {
           if (this.generation !== generation) return;
           this.generation++;
-          this.callbacks.advance();
+          this.finishFeedback();
         },
       };
       this.state = { ...this.state, swipe };

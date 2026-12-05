@@ -17,9 +17,6 @@ import VoicePanel from 'src/features/voice/VoicePanel';
 import { selectPronunciationAudio } from 'src/features/audio/audioSelector';
 import extractSubject from 'src/utils/extractSubject';
 import {
-  ANSWER_INPUT_BOTH,
-  ANSWER_INPUT_BUTTONS,
-  ANSWER_INPUT_SWIPE,
   CARD_SIDE_LEFT,
   CARD_SIDE_RIGHT,
 } from 'src/common/constants';
@@ -37,7 +34,6 @@ const StudyDeck = ({
   onOpenVoiceSettings,
   layout,
   cardSide = CARD_SIDE_RIGHT,
-  answerInputMode = ANSWER_INPUT_BOTH,
   progressSlot,
 }) => {
   const colors = theme[useColorScheme()];
@@ -47,7 +43,7 @@ const StudyDeck = ({
     topCard,
     topSubject,
     isTopRevealed,
-    setTopCardRevealed,
+    manual,
     expandedDetails,
     setExpandedDetails,
     deckActionsRef,
@@ -56,14 +52,12 @@ const StudyDeck = ({
     detailsSubject,
     openDetails,
     closeDetails,
-    onRevealCard,
   } = studyDeck;
 
   const useTabletop = Boolean(layout?.isTabletop);
   const useSideCompanion = Boolean(layout?.isWide && !useTabletop);
   const useAdaptiveCompanion = useTabletop || useSideCompanion;
-  const allowSwipe = answerInputMode !== ANSWER_INPUT_BUTTONS;
-  const showAnswerButtons = answerInputMode !== ANSWER_INPUT_SWIPE && !useTabletop;
+  const { allowSwipe } = manual;
 
   const deckElement = cards.length > 0 ? (
     <Deck
@@ -78,10 +72,10 @@ const StudyDeck = ({
       interactive={!voiceControlsCard}
       allowSkipping={skipMode}
       allowSwipe={allowSwipe}
-      onReveal={onRevealCard}
-      onRevealedChange={setTopCardRevealed}
+      onReveal={manual.reveal}
+      revealed={manual.revealed}
       actionsRef={deckActionsRef}
-      dismissCard={voice.manualDismiss}
+      dismissCard={manual.dismiss}
       renderCard={(item, props) => {
         if (!item) return <Card empty />;
 
@@ -130,10 +124,9 @@ const StudyDeck = ({
   ) : null;
 
   const topSubjectId = topSubject?.id;
-  const showExternalControls = cards.length > 0 && !useTabletop && !voiceControlsCard && (showAnswerButtons || !quickMode);
-  const actionBarElement = showExternalControls ? (
+  const actionBarElement = manual.showActionBar ? (
     <View style={styles.actionSlot}>
-      {showAnswerButtons && (isTopRevealed || (skipMode && quickMode)) ? (
+      {manual.showGrades ? (
         <View style={styles.answerActions}>
           <Button
             variant="tonal"
@@ -141,7 +134,7 @@ const StudyDeck = ({
             style={[styles.answerBtn, { backgroundColor: colors.errorContainer }]}
             textStyle={{ color: colors.onErrorContainer }}
             iconLeft={<MaterialIcons name="close" size={18} color={colors.onErrorContainer} />}
-            onPress={() => deckActionsRef?.current?.swipeLeft?.()}
+            onPress={manual.miss}
           />
           <Button
             variant="tonal"
@@ -149,16 +142,16 @@ const StudyDeck = ({
             style={[styles.answerBtn, { backgroundColor: colors.successContainer }]}
             textStyle={{ color: colors.onSuccessContainer }}
             iconLeft={<MaterialIcons name="check" size={18} color={colors.onSuccessContainer} />}
-            onPress={() => deckActionsRef?.current?.swipeRight?.()}
+            onPress={manual.correct}
           />
         </View>
-      ) : !isTopRevealed ? (
+      ) : manual.showReveal && (
         !quickMode ? (
           <LongPressButton
             key={topCard?.id || 'reveal'}
             text="Reveal"
             flashText={`Press and Hold${device('web') ? ' / Spacebar' : ''}`}
-            onComplete={() => deckActionsRef?.current?.reveal?.()}
+            onComplete={manual.reveal}
           />
         ) : (
           <Button
@@ -167,10 +160,10 @@ const StudyDeck = ({
             style={{ backgroundColor: colors.primaryContainer }}
             textStyle={{ color: colors.onPrimaryContainer }}
             iconLeft={<MaterialIcons name="visibility" size={20} color={colors.onPrimaryContainer} />}
-            onPress={() => deckActionsRef?.current?.reveal?.()}
+            onPress={manual.reveal}
           />
         )
-      ) : null}
+      )}
     </View>
   ) : null;
 
@@ -188,10 +181,9 @@ const StudyDeck = ({
       onOpenDetailsModal={openDetails}
       audio={audio}
       voice={voice}
-      voiceControlsCard={voiceControlsCard}
+      manual={manual}
       speechModeLabel={speechModeLabel}
       onOpenVoiceSettings={onOpenVoiceSettings}
-      deckActionsRef={deckActionsRef}
       progressSlot={progressSlot}
       isTabletop={useTabletop}
       onSaveStudyMaterial={studyMaterials?.saveStudyMaterial}
@@ -230,7 +222,7 @@ const StudyDeck = ({
           {Platform.OS === 'android' && (
             <VoicePanel
               state={voice.state}
-              session={voice.session}
+              controls={voice.controls}
               colors={colors}
               engineLabel={speechModeLabel}
               onOpenVoiceSettings={onOpenVoiceSettings}
@@ -256,7 +248,6 @@ StudyDeck.propTypes = {
   onOpenVoiceSettings: PropTypes.func,
   layout: PropTypes.object,
   cardSide: PropTypes.oneOf([CARD_SIDE_LEFT, CARD_SIDE_RIGHT]),
-  answerInputMode: PropTypes.oneOf([ANSWER_INPUT_SWIPE, ANSWER_INPUT_BUTTONS, ANSWER_INPUT_BOTH]),
   progressSlot: PropTypes.node,
 };
 

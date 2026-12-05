@@ -43,6 +43,22 @@ function setup() {
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
+test('a voice turn owns available actions and consumes grading feedback once', async () => {
+  const { session, advance, commit } = setup();
+  expect(session.state).toMatchObject({ controlsCard: false, answerRevealed: false });
+  await session.start();
+  expect(session.state).toMatchObject({ controlsCard: true, captureActive: true, action: 'pass' });
+  session.pass();
+  expect(commit).toHaveBeenCalledTimes(1);
+  expect(session.state).toMatchObject({ answerRevealed: true, captureActive: false, action: null });
+  jest.advanceTimersByTime(2000);
+  const { finish } = session.state.swipe;
+  finish();
+  session.stop();
+  finish();
+  expect(advance).toHaveBeenCalledTimes(1);
+});
+
 test('Retry just before the deadline drops the miss and only the new result grades', async () => {
   const { session, utterances, commit } = setup();
   await session.start();

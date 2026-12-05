@@ -15,7 +15,7 @@ describe('useUndoQueue', () => {
 
     let api;
     function Harness() {
-      api = useUndoQueue({ onCommit, onUndoSession, delayMs: 3000 });
+      api = useUndoQueue({ onCommit, delayMs: 3000 });
       return null;
     }
 
@@ -23,7 +23,7 @@ describe('useUndoQueue', () => {
     try {
       await act(async () => root.render(<Harness />));
 
-      await act(async () => api.enqueue({ reviewId: 10 }, '大 (Correct)'));
+      await act(async () => api.enqueue({ reviewId: 10 }, '大 (Correct)', onUndoSession));
       expect(api.hasPending).toBe(true);
       expect(onCommit).not.toHaveBeenCalled();
 

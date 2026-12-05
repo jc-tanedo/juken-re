@@ -4,7 +4,7 @@ import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, useWi
 import { MaterialIcons } from '@expo/vector-icons';
 import Button from 'src/components/Button/Button';
 import theme from 'src/common/theme';
-import { canPass, correctionMs } from './VoiceSession';
+import { correctionMs } from './VoiceSession';
 
 const indicators = {
   listening: ['mic', 'primaryContainer', 'onPrimaryContainer'],
@@ -77,11 +77,11 @@ function MicIndicator({ phase, colors }) {
   );
 }
 
-export default function VoicePanel({ state, session, colors, engineLabel, onOpenVoiceSettings }) {
+export default function VoicePanel({ state, controls, colors, engineLabel, onOpenVoiceSettings }) {
   const { fontScale } = useWindowDimensions();
   const statusHeight = Math.ceil(50 * Math.max(1, fontScale));
   const progress = useRef(new Animated.Value(1)).current;
-  const { phase, message, detail } = state;
+  const { phase, message, detail, action } = state;
 
   useEffect(() => {
     if (phase !== 'correction') return;
@@ -103,7 +103,7 @@ export default function VoicePanel({ state, session, colors, engineLabel, onOpen
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Start voice mode"
-          onPress={() => session.start()}
+          onPress={controls.start}
           android_ripple={{ color: 'rgba(255, 255, 255, 0.22)' }}
           style={({ pressed }) => [
             styles.launchPill,
@@ -146,8 +146,8 @@ export default function VoicePanel({ state, session, colors, engineLabel, onOpen
     );
   }
 
-  const hasAction = phase === 'correction' || canPass(phase);
-  const retry = phase === 'correction';
+  const hasAction = Boolean(action);
+  const retry = action === 'retry';
   const borderColor = colors[phaseBorders[phase]] || colors.outlineVariant;
 
   return (
@@ -214,7 +214,7 @@ export default function VoicePanel({ state, session, colors, engineLabel, onOpen
           variant="outlined"
           style={[styles.action, styles.stopAction, { borderColor: colors.outlineVariant }]}
           textStyle={{ color: colors.onSurfaceVariant }}
-          onPress={() => session.stop()}
+          onPress={controls.stop}
           iconLeft={<MaterialIcons name="stop" size={18} color={colors.onSurfaceVariant} />}
         />
         <View
@@ -230,7 +230,7 @@ export default function VoicePanel({ state, session, colors, engineLabel, onOpen
             iconLeft={retry || !hasAction
               ? <MaterialIcons name="refresh" size={18} color={colors.onPrimary} />
               : <MaterialIcons name="skip-next" size={18} color={colors.onSecondaryContainer} />}
-            onPress={retry ? () => session.retry() : () => session.pass()}
+            onPress={retry ? controls.retry : controls.pass}
           />
         </View>
       </View>
@@ -240,7 +240,7 @@ export default function VoicePanel({ state, session, colors, engineLabel, onOpen
 
 VoicePanel.propTypes = {
   state: PropTypes.object.isRequired,
-  session: PropTypes.object.isRequired,
+  controls: PropTypes.object.isRequired,
   colors: PropTypes.object.isRequired,
   engineLabel: PropTypes.string,
   onOpenVoiceSettings: PropTypes.func,

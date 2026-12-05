@@ -33,7 +33,7 @@ const Deck = ({
   renderCard,
   dismissCard,
   onReveal,
-  onRevealedChange,
+  revealed = false,
   actionsRef,
   swipe,
   interactive = true,
@@ -45,9 +45,7 @@ const Deck = ({
   const { windowWidth, windowHeight } = useScreenSize();
 
   // deck size
-  const [revealed, setRevealed] = useState(false);
   const [mnemonicToggled, setMnemonicToggled] = useState(false);
-  const [swipeLock, setSwipeLock] = useState(true);
   const [deckWidth, setDeckWidth] = useState(null);
   const [deckHeight, setDeckHeight] = useState(null);
 
@@ -58,29 +56,14 @@ const Deck = ({
   useEffect(() => {
     if (prevTopCardId.current === topCardId) return;
     prevTopCardId.current = topCardId;
-    setRevealed(false);
     setMnemonicToggled(false);
-    setSwipeLock(!allowSkipping);
-  }, [topCardId, allowSkipping]);
-
-  useEffect(() => {
-    onRevealedChange?.(revealed);
-  }, [revealed, onRevealedChange]);
+  }, [topCardId]);
 
   // control dismiss of the top card
   const useDismiss = direction => {
-    setRevealed(false);
     setMnemonicToggled(false);
-    setSwipeLock(!allowSkipping);
     dismissCard(direction);
     setDismissCount(count => count + 1);
-  }
-
-  // control reveal of the top card
-  const useReveal = () => {
-    setRevealed(true);
-    setSwipeLock(false);
-    onReveal?.(cards[0]);
   }
 
   const useMnemonicToggle = () => {
@@ -147,7 +130,6 @@ const Deck = ({
   useEffect(() => {
     if (!actionsRef) return undefined;
     actionsRef.current = {
-      reveal: useReveal,
       swipeLeft: triggerSwipeLeft,
       swipeRight: triggerSwipeRight,
     };
@@ -162,18 +144,17 @@ const Deck = ({
     event: 'keydown',
     handler: e => {
       if (!interactive) return;
-      if (e.code === 'Space' && !revealed) useReveal();
+      if (e.code === 'Space' && !revealed) onReveal?.();
       if (e.code === 'Space' && revealed) useMnemonicToggle();
-      if (!allowSkipping && swipeLock) return;
+      if (!allowSkipping && !revealed) return;
       if (e.key === 'ArrowLeft' || e.code === 'ArrowLeft') triggerSwipeLeft();
       if (e.key === 'ArrowRight' || e.code === 'ArrowRight') triggerSwipeRight();
     }
   }, [
     revealed,
-    swipeLock,
     offscreen,
     allowSkipping,
-    useReveal,
+    onReveal,
     triggerSwipeLeft,
     triggerSwipeRight
   ])
@@ -192,7 +173,7 @@ const Deck = ({
         const [topCurrent, topNext] = [getTop(i), getTop(i - 1)];
         const [opCurrent, opNext] = [getOpacity(i), getOpacity(i - 1)];
         const [scCurrent, scNext] = [getScale(i), getScale(i - 1)];
-        const panHandlers = isFirstCard && allowSwipe && (allowSkipping || !swipeLock) ? panResponder.panHandlers : {};
+        const panHandlers = isFirstCard && allowSwipe && (allowSkipping || revealed) ? panResponder.panHandlers : {};
 
         const dynamicStyles = {
           zIndex: baseZIndex + (cards.length - i),
@@ -219,7 +200,7 @@ const Deck = ({
                 isFirstCard,
                 getClearInterpolation,
                 getMovementInterpolation,
-                reveal: useReveal,
+                reveal: onReveal,
                 revealed: isFirstCard && revealed,
                 toggleMnemonic: useMnemonicToggle,
                 mnemonicToggled: isFirstCard && mnemonicToggled,
@@ -235,7 +216,7 @@ Deck.propTypes = {
   style: PropTypes.any,
   dismissCard: PropTypes.func,
   onReveal: PropTypes.func,
-  onRevealedChange: PropTypes.func,
+  revealed: PropTypes.bool,
   actionsRef: PropTypes.object,
   allowSwipe: PropTypes.bool,
   cards: PropTypes.array,

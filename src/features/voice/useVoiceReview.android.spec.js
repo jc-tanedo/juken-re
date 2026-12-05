@@ -40,8 +40,8 @@ androidTest('a missed final demo card requeues, then submits exactly once with t
   const root = createRoot();
   try {
     await act(async () => root.render(<Demo />));
-    await act(async () => voice.session.start());
-    await act(async () => { voice.session.pass(); voice.session.pass(); });
+    await act(async () => voice.controls.start());
+    await act(async () => { voice.controls.pass(); voice.controls.pass(); });
     expect(voice.state.phase).toBe('answer');
     expect(completed).not.toHaveBeenCalled();
     await act(async () => jest.advanceTimersByTime(2000));

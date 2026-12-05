@@ -2,7 +2,7 @@
  * Hook that controls a review session
  */
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import _ from 'lodash';
 import listToDict from 'src/utils/listToDict';
 import queueReviews from 'src/features/reviews/utils/queueReviews';
@@ -30,8 +30,6 @@ export default (reviews, subjects) => {
   const [completedCards, setCompletedCards] = useState({});
   const [incorrectCards, setIncorrectCards] = useState({});
 
-  const undoSnapshotRef = useRef(null);
-
   // Sort reading-meaning card pairs back-to-back according to the review order
   const userSettings = useStoreState(state => state?.session?.userSettings);
   const reviewStatsDict = useStoreState(state => state?.reviews?.reviewStats);
@@ -52,7 +50,6 @@ export default (reviews, subjects) => {
   useEffect(() => {
     if (_.isNil(reviews) || _.isNil(subjects)) return;
 
-    undoSnapshotRef.current = null;
     // reset stats
     setUnfinishedReviews({});
     setCompletedReviews({});
@@ -133,17 +130,6 @@ export default (reviews, subjects) => {
 
   // submit answer for the top of the queue item
   const submitAnswer = (queueItem, correct, onReviewComplete) => {
-    undoSnapshotRef.current = {
-      queue,
-      unfinishedReviews,
-      completedReviews,
-      incorrectReviews,
-      incorrectMeanings,
-      incorrectReadings,
-      completedCards,
-      incorrectCards,
-    };
-
     const { id, review, reviewType } = queueItem;
     const reviewId = _.get(review, 'id');
     const subjectId = _.get(review, 'data.subject_id');
@@ -244,28 +230,23 @@ export default (reviews, subjects) => {
 
     // set the new queue
     setQueue(newQueue);
-  };
 
-  const undoLastAnswer = () => {
-    const snap = undoSnapshotRef.current;
-    if (!snap) return false;
-    undoSnapshotRef.current = null;
-    setQueue(snap.queue);
-    setUnfinishedReviews(snap.unfinishedReviews);
-    setCompletedReviews(snap.completedReviews);
-    setIncorrectReviews(snap.incorrectReviews);
-    setIncorrectMeanings(snap.incorrectMeanings);
-    setIncorrectReadings(snap.incorrectReadings);
-    setCompletedCards(snap.completedCards);
-    setIncorrectCards(snap.incorrectCards);
-    return true;
+    return () => {
+      setQueue(queue);
+      setUnfinishedReviews(unfinishedReviews);
+      setCompletedReviews(completedReviews);
+      setIncorrectReviews(incorrectReviews);
+      setIncorrectMeanings(incorrectMeanings);
+      setIncorrectReadings(incorrectReadings);
+      setCompletedCards(completedCards);
+      setIncorrectCards(incorrectCards);
+    };
   };
 
   return {
     stats,
     queue,
     submitAnswer,
-    undoLastAnswer,
     subjectsDict,
     totalCards,
     totalReviews,

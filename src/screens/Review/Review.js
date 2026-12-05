@@ -18,9 +18,8 @@ import useColorScheme from 'src/hooks/useColorScheme';
 import useLayoutMode from 'src/hooks/useLayoutMode';
 import Message from 'src/screens/Message/Message';
 import useLoadReviews from 'src/features/reviews/useLoadReviews';
-import useReviewSession from 'src/features/reviews/useReviewSession';
+import useReviewAnswers from 'src/features/reviews/useReviewAnswers';
 import useStudyDeck from 'src/features/reviews/useStudyDeck';
-import useUndoQueue from 'src/features/reviews/useUndoQueue';
 import useReviewForecast from 'src/features/reviews/useReviewForecast';
 import {
   selectWrapUpReviewIds,
@@ -99,24 +98,23 @@ const Review = ({ demo = false, stopDemo } = {}) => {
 
   const {
     queue,
-    submitAnswer,
-    undoLastAnswer,
+    submit,
+    undo: undoQueue,
     subjectsDict,
     totalCards,
     totalReviews,
     stats,
     unfinishedReviews,
-  } = useReviewSession(reviews, subjects);
+  } = useReviewAnswers(reviews, subjects, {
+    demo,
+    submitReview,
+    recordMistake: (subjectId, timestamp) => recordMistake(demo ? 'DEMO' : token, subjectId, timestamp),
+  });
 
   const studyMaterials = useStudyMaterials({
     token,
     demo,
     enabled: Boolean(demo || token),
-  });
-
-  const undoQueue = useUndoQueue({
-    onCommit: payload => submitReview(payload),
-    onUndoSession: undoLastAnswer,
   });
 
   function toggleWrapUp(enabled) {
@@ -148,34 +146,6 @@ const Review = ({ demo = false, stopDemo } = {}) => {
     return new Set(queueFiltered.map(i => _.get(i, 'review.id')).filter(Boolean)).size;
   }, [wrapUpMode, queueFiltered]);
 
-  function submit(item, correct, { fromVoice = false } = {}) {
-    const subjectId = _.get(item, 'review.data.subject_id');
-    const subject = subjectsDict[subjectId];
-    const chars = subject?.data?.characters || subject?.data?.slug || 'Card';
-
-    if (!correct && subjectId) {
-      recordMistake(demo ? 'DEMO' : token, subjectId);
-    }
-
-    submitAnswer(item, correct, ({ review, incorrectMeanings, incorrectReadings }) => {
-      const payload = {
-        demo,
-        subjectId: review.data.subject_id,
-        reviewId: review.id,
-        srsStage: review.data.srs_stage,
-        srsSystemId: review.data.spaced_repetition_system_id,
-        incorrectMeanings,
-        incorrectReadings,
-      };
-      if (fromVoice) {
-        undoQueue.flush();
-        submitReview(payload);
-      } else {
-        undoQueue.enqueue(payload, `${chars} (${correct ? 'Correct' : 'Missed'})`);
-      }
-    });
-  }
-
   const activeSpeechMode = speechMode(userSettings?.[SPEECH_MODE]);
   const studyDeck = useStudyDeck({
     queue: queueFiltered,
@@ -188,6 +158,10 @@ const Review = ({ demo = false, stopDemo } = {}) => {
     preferredVoiceActorId,
     studyMaterials,
     pauseAutoplay: menuOpen || loadingReviews,
+    layout,
+    skipMode,
+    quickMode,
+    answerInputMode,
   });
 
   function openMenu(open, subpage = 'root') {
@@ -375,7 +349,6 @@ const Review = ({ demo = false, stopDemo } = {}) => {
                   onOpenVoiceSettings={() => openMenu(true, 'voice')}
                   layout={layout}
                   cardSide={unfoldedCardSide}
-                  answerInputMode={answerInputMode}
                   progressSlot={sessionProgressBox}
                 />
 

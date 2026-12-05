@@ -10,6 +10,7 @@ export default ({
   dismissCard,
 }) => {
   const dismissing = useRef(false);
+  const activeMovement = useRef(movement);
   const onDismiss = useRef(dismissCard);
 
   useLayoutEffect(() => {
@@ -17,8 +18,12 @@ export default ({
   }, [dismissCard]);
 
   useLayoutEffect(() => {
+    activeMovement.current = movement;
     dismissing.current = false;
-    return () => movement.stopAnimation();
+    return () => {
+      activeMovement.current = null;
+      movement.stopAnimation();
+    };
   }, [movement]);
 
   const triggerSwipe = useCallback((direction, onComplete) => {
@@ -30,6 +35,7 @@ export default ({
       toValue: { x: offscreen.x[direction], y: offscreen.y },
       useNativeDriver: false,
     }).start(({ finished }) => {
+      if (activeMovement.current !== movement) return;
       if (finished) (onComplete || onDismiss.current)(direction);
       else dismissing.current = false;
     });

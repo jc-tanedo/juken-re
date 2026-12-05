@@ -37,10 +37,9 @@ const StudyCompanionPane = ({
   onOpenDetailsModal,
   audio,
   voice,
-  voiceControlsCard = false,
+  manual,
   speechModeLabel,
   onOpenVoiceSettings,
-  deckActionsRef,
   progressSlot,
   isTabletop = false,
   onSaveStudyMaterial,
@@ -105,7 +104,7 @@ const StudyCompanionPane = ({
   const voicePanel = Platform.OS === 'android' ? (
     <VoicePanel
       state={voice.state}
-      session={voice.session}
+      controls={voice.controls}
       colors={colors}
       engineLabel={speechModeLabel}
       onOpenVoiceSettings={onOpenVoiceSettings}
@@ -121,14 +120,14 @@ const StudyCompanionPane = ({
       >
         {voicePanel}
 
-        {!voiceControlsCard && (
+        {(manual.showReveal || manual.showGrades) && (
           <View style={[styles.card, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.outlineVariant }]}>
-            {!isRevealed ? (
+            {manual.showReveal ? (
               <Button
                 variant="filled"
                 text="Reveal Answer"
                 iconLeft={<MaterialIcons name="visibility" size={18} color={colors.onPrimary} />}
-                onPress={() => deckActionsRef?.current?.reveal?.()}
+                onPress={manual.reveal}
               />
             ) : (
               <>
@@ -139,14 +138,14 @@ const StudyCompanionPane = ({
                     style={[styles.splitBtn, { borderColor: colors.error }]}
                     textStyle={{ color: colors.error }}
                     iconLeft={<MaterialIcons name="close" size={18} color={colors.error} />}
-                    onPress={() => deckActionsRef?.current?.swipeLeft?.()}
+                    onPress={manual.miss}
                   />
                   <Button
                     variant="filled"
                     text="Correct"
                     style={styles.splitBtn}
                     iconLeft={<MaterialIcons name="check" size={18} color={colors.onPrimary} />}
-                    onPress={() => deckActionsRef?.current?.swipeRight?.()}
+                    onPress={manual.correct}
                   />
                 </View>
 
@@ -469,10 +468,9 @@ StudyCompanionPane.propTypes = {
   onOpenDetailsModal: PropTypes.func,
   audio: PropTypes.object,
   voice: PropTypes.object.isRequired,
-  voiceControlsCard: PropTypes.bool,
+  manual: PropTypes.object.isRequired,
   speechModeLabel: PropTypes.string,
   onOpenVoiceSettings: PropTypes.func,
-  deckActionsRef: PropTypes.object,
   progressSlot: PropTypes.node,
   isTabletop: PropTypes.bool,
   onSaveStudyMaterial: PropTypes.func,

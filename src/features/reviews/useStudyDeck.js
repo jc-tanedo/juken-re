@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import _ from 'lodash';
 import useVoiceReview from 'src/features/voice/useVoiceReview';
-import { isVoiceCapturePhase } from 'src/features/voice/VoiceSession';
 import usePronunciationAudio from 'src/features/audio/usePronunciationAudio';
+import { ANSWER_INPUT_BOTH, ANSWER_INPUT_BUTTONS, ANSWER_INPUT_SWIPE } from 'src/common/constants';
 
 /**
  * Coordinates the shared flashcard deck lifecycle across Reviews, Extra Study,
@@ -21,9 +21,13 @@ export default function useStudyDeck({
   studyMaterials,
   overrideAudioSubject = null,
   pauseAutoplay = false,
+  layout,
+  skipMode,
+  quickMode,
+  answerInputMode = ANSWER_INPUT_BOTH,
 }) {
   const [detailsSubject, setDetailsSubject] = useState(null);
-  const [topCardRevealed, setTopCardRevealed] = useState(false);
+  const [revealedCard, setRevealedCard] = useState(null);
   const [expandedDetails, setExpandedDetails] = useState(false);
   const deckActionsRef = useRef(null);
 
@@ -37,33 +41,37 @@ export default function useStudyDeck({
     studySynonyms: studyMaterials?.synonymsBySubjectId,
   });
 
-  const voiceControlsCard = !['off', 'manual'].includes(voice.state.phase);
+  const voiceControlsCard = voice.state.controlsCard;
   const topCard = voice.cards[0];
   const topSubject = topCard ? subjectsDict[_.get(topCard, 'review.data.subject_id')] : null;
-  const isTopRevealed = topCardRevealed || voice.state.phase === 'correct' || voice.state.phase === 'answer';
+  const manuallyRevealed = Boolean(topCard && topCard === revealedCard && !voiceControlsCard);
+  const isTopRevealed = manuallyRevealed || voice.state.answerRevealed;
 
   useEffect(() => {
-    setTopCardRevealed(false);
+    setRevealedCard(null);
+  }, [topCard, voiceControlsCard]);
+
+  useEffect(() => {
     setExpandedDetails(false);
   }, [topCard?.id]);
 
   const audio = usePronunciationAudio({
     subject: overrideAudioSubject || topSubject,
     preferredVoiceActorId,
-    suppressPlayback: isVoiceCapturePhase(voice.state.phase),
+    suppressPlayback: voice.state.captureActive,
   });
 
   useEffect(() => {
     if (!autoplayAudio || pauseAutoplay || detailsSubject || overrideAudioSubject) return;
-    if (voice.state.phase === 'correct' || voice.state.phase === 'answer') {
+    if (voice.state.answerRevealed) {
       audio.play();
     }
-  }, [autoplayAudio, pauseAutoplay, detailsSubject, overrideAudioSubject, voice.state.phase, topCard?.id]);
+  }, [autoplayAudio, pauseAutoplay, detailsSubject, overrideAudioSubject, voice.state.answerRevealed, topCard?.id]);
 
   const stopMedia = useCallback(() => {
     audio.stop();
-    voice.session.stop();
-  }, [audio.stop, voice.session]);
+    voice.controls.stop();
+  }, [audio.stop, voice.controls]);
 
   const openDetails = useCallback(subject => {
     if (!subject) return;
@@ -75,11 +83,34 @@ export default function useStudyDeck({
     setDetailsSubject(null);
   }, []);
 
-  const onRevealCard = useCallback(() => {
+  const reveal = useCallback(() => {
+    if (!topCard || voiceControlsCard || manuallyRevealed) return;
+    setRevealedCard(topCard);
     if (autoplayAudio && !pauseAutoplay && !detailsSubject) {
       audio.play();
     }
-  }, [autoplayAudio, pauseAutoplay, detailsSubject, audio.play]);
+  }, [topCard, voiceControlsCard, manuallyRevealed, autoplayAudio, pauseAutoplay, detailsSubject, audio.play]);
+
+  const tabletop = Boolean(layout?.isTabletop);
+  const manualActive = Boolean(topCard && !voiceControlsCard);
+  const buttons = answerInputMode !== ANSWER_INPUT_SWIPE;
+  const showGrades = manualActive && (tabletop
+    ? manuallyRevealed
+    : buttons && Boolean(manuallyRevealed || (skipMode && quickMode)));
+  const manual = {
+    revealed: manuallyRevealed,
+    allowSwipe: answerInputMode !== ANSWER_INPUT_BUTTONS,
+    showActionBar: manualActive && !tabletop && (buttons || !quickMode),
+    showReveal: manualActive && !manuallyRevealed && !showGrades && Boolean(tabletop || buttons || !quickMode),
+    showGrades,
+    reveal,
+    miss: () => deckActionsRef.current?.swipeLeft(),
+    correct: () => deckActionsRef.current?.swipeRight(),
+    dismiss: direction => {
+      setRevealedCard(null);
+      voice.manualDismiss(direction);
+    },
+  };
 
   return {
     voice,
@@ -87,7 +118,7 @@ export default function useStudyDeck({
     topCard,
     topSubject,
     isTopRevealed,
-    setTopCardRevealed,
+    manual,
     expandedDetails,
     setExpandedDetails,
     deckActionsRef,
@@ -97,6 +128,5 @@ export default function useStudyDeck({
     openDetails,
     closeDetails,
     stopMedia,
-    onRevealCard,
   };
 }

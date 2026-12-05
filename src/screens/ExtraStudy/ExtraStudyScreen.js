@@ -85,6 +85,10 @@ const ExtraStudyScreen = ({ demo = false } = {}) => {
     autoplayAudio,
     preferredVoiceActorId,
     studyMaterials,
+    layout,
+    skipMode,
+    quickMode,
+    answerInputMode,
   });
 
   function startDeck(deckMeta) {
@@ -228,7 +232,6 @@ const ExtraStudyScreen = ({ demo = false } = {}) => {
             deckStyle={styles.deck}
             layout={layout}
             cardSide={unfoldedCardSide}
-            answerInputMode={answerInputMode}
             progressSlot={practiceProgressBox}
           />
         )}

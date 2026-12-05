@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { reviewVocabulary } from './reviewVocabulary';
-import VoiceSession from './VoiceSession';
+import VoiceSession, { initialVoiceState } from './VoiceSession';
 import { speechService } from './speechService';
 import extractSubject from 'src/utils/extractSubject';
 
@@ -10,7 +10,7 @@ import extractSubject from 'src/utils/extractSubject';
 export default function useVoiceReview({ queue, subjects, subjectsDict, demo, submit, mode, studySynonyms }) {
   const [held, hold] = useState(null);
   const [sequence, setSequence] = useState(0);
-  const [state, setState] = useState({ phase: 'off' });
+  const [state, setState] = useState(initialVoiceState);
   const cards = held || queue;
   const item = cards[0];
   const turn = useMemo(() => item ? { item } : null, [item, sequence]);
@@ -27,7 +27,6 @@ export default function useVoiceReview({ queue, subjects, subjectsDict, demo, su
     return { meaning: reviewVocabulary(upcoming, false), reading: reviewVocabulary(upcoming, true) };
   }, [active, queue, subjectsDict]);
   const latest = useRef(null);
-  const graded = useRef(null);
 
   function advance() {
     hold(null);
@@ -35,11 +34,9 @@ export default function useVoiceReview({ queue, subjects, subjectsDict, demo, su
   }
 
   function commit(expected, correct, withFeedback) {
-    if (!expected || expected !== turn || expected.item !== queue[0] || graded.current === turn) return false;
-    graded.current = turn;
+    if (expected !== turn || expected.item !== queue[0]) return false;
     if (withFeedback) hold(cards);
     submit(item, correct, { fromVoice: withFeedback });
-    if (!withFeedback) advance();
     return true;
   }
 
@@ -47,8 +44,14 @@ export default function useVoiceReview({ queue, subjects, subjectsDict, demo, su
     answers: () => latest.current.answers(),
     mode: () => latest.current.mode,
     vocabulary: () => latest.current.vocabulary,
-    commit: (expected, correct) => latest.current.commit(expected, correct, true),
+    commit: (expected, correct, fromVoice) => latest.current.commit(expected, correct, fromVoice),
     advance,
+  }));
+  const [controls] = useState(() => ({
+    start: () => session.start(),
+    stop: () => session.stop(),
+    pass: () => session.pass(),
+    retry: () => session.retry(),
   }));
 
   useLayoutEffect(() => {
@@ -80,9 +83,7 @@ export default function useVoiceReview({ queue, subjects, subjectsDict, demo, su
   return {
     cards,
     state,
-    session,
-    manualDismiss: direction => {
-      if (['off', 'manual'].includes(session.state.phase)) commit(turn, direction === 'right', false);
-    },
+    controls,
+    manualDismiss: direction => session.gradeManually(turn, direction === 'right'),
   };
 }

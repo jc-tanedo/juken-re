@@ -1,10 +1,5 @@
 package expo.modules.jukenspeech
 
-import android.annotation.SuppressLint
-import android.media.AudioFormat
-import android.media.AudioRecord
-import android.media.MediaRecorder
-import android.os.SystemClock
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
@@ -25,7 +20,6 @@ class JukenVoskModule : Module() {
   private val worker = Executors.newSingleThreadExecutor()
   private val generation = AtomicLong()
   private val root: File get() = File(requireNotNull(appContext.reactContext).noBackupFilesDir, "vosk")
-  private val rate = 16000
   // Model operations all run on worker. Keep at most one language warm.
   private var loadedModel: Model? = null
   private var loadedPath: File? = null
@@ -64,7 +58,7 @@ class JukenVoskModule : Module() {
         val result = try {
           if (path == null) mapOf("status" to "unavailable")
           else if (token != generation.get()) mapOf("status" to "cancelled")
-          else Recognizer(modelFor(path), rate.toFloat()).use { capture(it, token, requestId, shareAudio) }
+          else Recognizer(modelFor(path), OFFLINE_SAMPLE_RATE.toFloat()).use { capture(it, token, requestId, shareAudio) }
         } catch (e: SecurityException) {
           mapOf("status" to "permission")
         } catch (e: Exception) {
@@ -95,7 +89,6 @@ class JukenVoskModule : Module() {
     }
   }
 
-  @SuppressLint("MissingPermission")
   private fun capture(recognizer: Recognizer, token: Long, requestId: Int, shareAudio: Boolean): Map<String, Any> {
     fun active() = generation.get() == token
     fun activity(stage: String, text: String = "") {
@@ -103,24 +96,13 @@ class JukenVoskModule : Module() {
     }
 
     if (!active()) return mapOf("status" to "cancelled")
-    val channel = AudioFormat.CHANNEL_IN_MONO
-    val format = AudioFormat.ENCODING_PCM_16BIT
-    val minimum = AudioRecord.getMinBufferSize(rate, channel, format)
-    check(minimum > 0)
-    val buffer = ByteArray(rate * 2 / 10)
+    val buffer = ByteArray(OFFLINE_SAMPLE_RATE * 2 / 10)
     val audio = if (shareAudio) ByteArrayOutputStream() else null
-    val recorder = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, channel, format,
-      maxOf(minimum, buffer.size * 4))
-    try {
-      check(recorder.state == AudioRecord.STATE_INITIALIZED)
-      recorder.startRecording()
-      check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING)
-      activity("ready")
+    return offlineMicrophone.capture(buffer.size, ::active, { activity("ready") }) { recorder, canRead ->
       var lastPartial = ""
       var finalText = ""
-      val deadline = SystemClock.elapsedRealtime() + 15000
-      while (active() && SystemClock.elapsedRealtime() < deadline) {
-        val count = recorder.read(buffer, 0, buffer.size)
+      while (canRead()) {
+        val count = recorder.read(buffer)
         check(count > 0)
         audio?.write(buffer, 0, count)
         if (recognizer.acceptWaveForm(buffer, count)) {
@@ -134,19 +116,15 @@ class JukenVoskModule : Module() {
           }
         }
       }
-      if (!active()) return mapOf("status" to "cancelled")
+      if (!active()) return@capture mapOf("status" to "cancelled")
       activity("processing")
       if (finalText.isEmpty()) finalText = JSONObject(recognizer.finalResult).optString("text").trim()
       // Word posteriors are not calibrated utterance confidence. Keep mismatches unscored.
-      return buildMap {
+      buildMap {
         put("status", if (finalText.isBlank()) "silence" else "result")
         put("text", finalText)
         if (audio != null) put("audio", audio.toByteArray())
       }
-    } finally {
-      try {
-        if (recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) recorder.stop()
-      } finally { recorder.release() }
-    }
+    } ?: mapOf("status" to "cancelled")
   }
 }

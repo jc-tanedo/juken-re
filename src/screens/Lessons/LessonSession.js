@@ -101,6 +101,10 @@ const LessonSession = ({
     preferredVoiceActorId,
     studyMaterials,
     overrideAudioSubject: step === 'study' ? studySubject : null,
+    layout,
+    skipMode,
+    quickMode,
+    answerInputMode,
   });
 
   if (step === 'study' && studySubject) {
@@ -321,7 +325,6 @@ const LessonSession = ({
         deckStyle={styles.deck}
         layout={layout}
         cardSide={unfoldedCardSide}
-        answerInputMode={answerInputMode}
         progressSlot={quizProgressBox}
       />
 

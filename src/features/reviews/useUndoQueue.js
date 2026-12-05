@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-export default function useUndoQueue({ onCommit, onUndoSession, delayMs = 3000 } = {}) {
+export default function useUndoQueue({ onCommit, delayMs = 3000 } = {}) {
   const [pendingLabel, setPendingLabel] = useState(null);
   const pendingRef = useRef(null);
   const timerRef = useRef(null);
-  const callbacksRef = useRef({ onCommit, onUndoSession });
-  callbacksRef.current = { onCommit, onUndoSession };
+  const commitRef = useRef(onCommit);
+  commitRef.current = onCommit;
 
   const clearTimer = useCallback(() => {
     if (timerRef.current != null) {
@@ -20,32 +20,23 @@ export default function useUndoQueue({ onCommit, onUndoSession, delayMs = 3000 }
     const entry = pendingRef.current;
     pendingRef.current = null;
     setPendingLabel(null);
-    if (entry && typeof callbacksRef.current.onCommit === 'function') {
-      callbacksRef.current.onCommit(entry.payload);
-    }
+    if (entry) commitRef.current?.(entry.payload);
   }, [clearTimer]);
 
-  const enqueue = useCallback((payload, label = 'Review recorded') => {
+  const enqueue = useCallback((payload, label = 'Review recorded', rollback) => {
     flush();
-    pendingRef.current = { payload, label };
+    pendingRef.current = { payload, rollback };
     setPendingLabel(label);
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null;
-      const entry = pendingRef.current;
-      pendingRef.current = null;
-      setPendingLabel(null);
-      if (entry && typeof callbacksRef.current.onCommit === 'function') {
-        callbacksRef.current.onCommit(entry.payload);
-      }
-    }, delayMs);
+    timerRef.current = setTimeout(flush, delayMs);
   }, [delayMs, flush]);
 
   const undo = useCallback(() => {
-    if (!pendingRef.current) return false;
+    const entry = pendingRef.current;
+    if (!entry) return false;
     clearTimer();
     pendingRef.current = null;
     setPendingLabel(null);
-    callbacksRef.current.onUndoSession?.();
+    entry.rollback?.();
     return true;
   }, [clearTimer]);
 
