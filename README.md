@@ -102,6 +102,10 @@ Juken is a cross-platform application, available natively on mobile platforms an
 
 ### Android
 
+[Install juken-re with Obtainium][obtainium] to track updates to the signed Android release.
+
+[obtainium]: https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.wk.wanianki%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fjc-tanedo%252Fjuken-re%2522%252C%2522author%2522%253A%2522jc-tanedo%2522%252C%2522name%2522%253A%2522juken-re%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%2528%255E%257C%252F%2529juken-re-%255B0-9%255D%252B%255B.%255D%255B0-9%255D%252B%255B.%255D%255B0-9%255D%252B-android-arm64%255B.%255Dapk%2524%255C%2522%252C%255C%2522autoApkFilterByArch%255C%2522%253Afalse%257D%2522%257D
+
 The fork targets Android 17 (API 37) with a minimum of Android 7.0 (API 24). Download the latest signed `arm64-v8a` APK directly from [GitHub Releases](https://github.com/jc-tanedo/juken-re/releases/latest), or grab an unreleased development build from the [Android test APK workflow](https://github.com/jc-tanedo/juken-re/actions/workflows/android-apk.yml) (**Artifacts**).
 
 On the `feature/android-voice-mode` branch, the test artifact is named `juken-voice-mode-test-apk`. Open **Try the demo** to test it with sample cards. Tap **Start voice mode** below the card, then say an English meaning or Japanese reading. Tap **Retry** within three seconds to discard a proposed miss, or say “Juken pass” (じゅけんパス) to count a miss and see the answer. If Japanese dictation returns an ambiguous kanji, Juken asks again and offers manual review.
