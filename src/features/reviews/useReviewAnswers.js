@@ -12,8 +12,9 @@ export default function useReviewAnswers(reviews, subjects, { demo, submitReview
   const undo = useUndoQueue({ onCommit: commit });
 
   function submit(card, correct, { fromVoice = false } = {}) {
-    if (!session.queue.includes(card)) return;
-    undo.flush();
+    let completion;
+    const rollback = submitAnswer(card, correct, result => { completion = result; });
+    if (!rollback) return;
 
     const review = card.review;
     const subjectId = review.data.subject_id;
@@ -21,19 +22,20 @@ export default function useReviewAnswers(reviews, subjects, { demo, submitReview
     const grade = {
       mistake: !correct && subjectId ? { subjectId, timestamp: Date.now() } : null,
     };
-    const rollback = submitAnswer(card, correct, ({ incorrectMeanings, incorrectReadings }) => {
+    if (completion) {
       grade.submission = {
         demo,
         subjectId,
         reviewId: review.id,
         srsStage: review.data.srs_stage,
         srsSystemId: review.data.spaced_repetition_system_id,
-        incorrectMeanings,
-        incorrectReadings,
+        incorrectMeanings: completion.incorrectMeanings,
+        incorrectReadings: completion.incorrectReadings,
       };
-    });
+    }
 
     if (fromVoice) {
+      undo.flush();
       commit(grade);
       return;
     }

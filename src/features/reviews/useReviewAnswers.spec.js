@@ -1,5 +1,6 @@
 import React, { act } from 'react';
 import { createRoot } from 'test-renderer';
+import useReviewSession from './useReviewSession';
 import useReviewAnswers from './useReviewAnswers';
 
 jest.mock('easy-peasy', () => ({
@@ -62,5 +63,31 @@ test('Undo restores the latest manual grade and commits the earlier review exact
   } finally {
     await act(async () => root.unmount());
     jest.useRealTimers();
+  }
+});
+
+test('grading a completed Card twice preserves the other Cards and completes its Review once', async () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const root = createRoot();
+  const complete = jest.fn();
+  let session;
+  function Practice() {
+    session = useReviewSession(reviews, subjects);
+    return null;
+  }
+  try {
+    await act(async () => root.render(<Practice />));
+    const card = session.queue.find(item => item.review.id === 1);
+    const remaining = session.queue.filter(item => item !== card);
+    await act(async () => {
+      session.submitAnswer(card, true, complete);
+      session.submitAnswer(card, true, complete);
+    });
+    await act(async () => session.submitAnswer(card, true, complete));
+    expect(session.queue).toEqual(remaining);
+    expect(session.stats.cards.completed).toBe(1);
+    expect(complete).toHaveBeenCalledTimes(1);
+  } finally {
+    await act(async () => root.unmount());
   }
 });

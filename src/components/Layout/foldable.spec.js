@@ -375,7 +375,7 @@ describe('Foldable adaptive layout components', () => {
     const correct = jest.fn();
     const compactLayout = computeLayoutMode({ width: 390, height: 844 });
 
-    const makeStudyDeck = (isTopRevealed, mode = ANSWER_INPUT_BOTH) => ({
+    const makeStudyDeck = (isTopRevealed, mode = ANSWER_INPUT_BOTH, quickReveal = false) => ({
       voice: sampleVoice,
       cards: [{ id: 'card-1', review: { id: 1, data: { subject_id: 42 } }, reviewType: MEANING }],
       topCard: { id: 'card-1', reviewType: MEANING },
@@ -383,6 +383,7 @@ describe('Foldable adaptive layout components', () => {
       isTopRevealed,
       manual: {
         revealed: isTopRevealed,
+        quickReveal,
         allowSwipe: mode !== ANSWER_INPUT_BUTTONS,
         showActionBar: true,
         showReveal: !isTopRevealed,
@@ -418,10 +419,9 @@ describe('Foldable adaptive layout components', () => {
       await act(async () => {
         root.render(
           <StudyDeck
-            studyDeck={makeStudyDeck(false, ANSWER_INPUT_BUTTONS)}
+            studyDeck={makeStudyDeck(false, ANSWER_INPUT_BUTTONS, true)}
             subjectsDict={{ 42: sampleSubject }}
             layout={compactLayout}
-            quickMode
           />,
         );
       });

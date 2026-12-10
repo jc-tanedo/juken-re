@@ -50,3 +50,29 @@ test('one card reveal enables manual grading and plays pronunciation once across
     await act(async () => root.unmount());
   }
 });
+
+test('manual inputs respect reveal, skip and buttons-only settings across layouts', async () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const root = createRoot();
+  let manual;
+  function Study(props) {
+    manual = useStudyDeck({ queue: cards, subjectsDict: subjects, ...props }).manual;
+    return null;
+  }
+  try {
+    await act(async () => root.render(<Study />));
+    expect(manual).toMatchObject({ canPressCard: false, canGradeWithKeys: false, allowSwipe: false });
+    await act(async () => manual.reveal());
+    expect(manual).toMatchObject({ canPressCard: true, canGradeWithKeys: true, allowSwipe: true });
+
+    await act(async () => root.render(<Study queue={[cards[1]]} answerInputMode="buttons" quickMode skipMode />));
+    expect(manual).toMatchObject({ revealed: false, canPressCard: true, canGradeWithKeys: true, allowSwipe: false, showGrades: true });
+
+    await act(async () => root.render(<Study queue={[cards[1]]} quickMode skipMode layout={{ isTabletop: true }} />));
+    expect(manual).toMatchObject({ showReveal: true, showGrades: false, allowSwipe: true });
+    await act(async () => root.render(<Study queue={[]} />));
+    expect(manual).toMatchObject({ canPressCard: false, canGradeWithKeys: false, allowSwipe: false });
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

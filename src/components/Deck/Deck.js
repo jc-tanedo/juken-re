@@ -37,8 +37,8 @@ const Deck = ({
   actionsRef,
   swipe,
   interactive = true,
-  allowSkipping,
-  allowSwipe = true,
+  canGradeWithKeys = false,
+  allowSwipe = false,
 }) => {
   
   // dynamic window size
@@ -146,14 +146,15 @@ const Deck = ({
       if (!interactive) return;
       if (e.code === 'Space' && !revealed) onReveal?.();
       if (e.code === 'Space' && revealed) useMnemonicToggle();
-      if (!allowSkipping && !revealed) return;
+      if (!canGradeWithKeys) return;
       if (e.key === 'ArrowLeft' || e.code === 'ArrowLeft') triggerSwipeLeft();
       if (e.key === 'ArrowRight' || e.code === 'ArrowRight') triggerSwipeRight();
     }
   }, [
     revealed,
     offscreen,
-    allowSkipping,
+    interactive,
+    canGradeWithKeys,
     onReveal,
     triggerSwipeLeft,
     triggerSwipeRight
@@ -173,7 +174,7 @@ const Deck = ({
         const [topCurrent, topNext] = [getTop(i), getTop(i - 1)];
         const [opCurrent, opNext] = [getOpacity(i), getOpacity(i - 1)];
         const [scCurrent, scNext] = [getScale(i), getScale(i - 1)];
-        const panHandlers = isFirstCard && allowSwipe && (allowSkipping || revealed) ? panResponder.panHandlers : {};
+        const panHandlers = isFirstCard && allowSwipe ? panResponder.panHandlers : {};
 
         const dynamicStyles = {
           zIndex: baseZIndex + (cards.length - i),
@@ -219,6 +220,7 @@ Deck.propTypes = {
   revealed: PropTypes.bool,
   actionsRef: PropTypes.object,
   allowSwipe: PropTypes.bool,
+  canGradeWithKeys: PropTypes.bool,
   cards: PropTypes.array,
   renderCard: PropTypes.func,
 };

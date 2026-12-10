@@ -343,8 +343,6 @@ const Review = ({ demo = false, stopDemo } = {}) => {
                   token={token}
                   preferredVoiceActorId={preferredVoiceActorId}
                   speechModeLabel={activeSpeechMode.label}
-                  skipMode={skipMode}
-                  quickMode={quickMode}
                   deckStyle={styles.deck}
                   onOpenVoiceSettings={() => openMenu(true, 'voice')}
                   layout={layout}

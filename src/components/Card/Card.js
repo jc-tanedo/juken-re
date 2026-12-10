@@ -47,8 +47,7 @@ const Card = ({
   onOpenDetails,
   meaningMnemonic,
   readingMnemonic,
-  voiceControlled = false,
-  quickMode,
+  canPressCard = deckProps.revealed,
   allowSwipe = true,
   largeTile = false,
 }) => {
@@ -81,7 +80,7 @@ const Card = ({
   const onCardPressed = () => {
     if (revealed) {
       toggleMnemonic();
-    } else if (quickMode) {
+    } else {
       if (device('mobile')) {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
       }
@@ -139,7 +138,7 @@ const Card = ({
             : (subjectTheme?.foreground ?? colors.onSecondaryContainer)}
         />
         <Pressable
-          disabled={voiceControlled || (!revealed && !quickMode)}
+          disabled={!canPressCard}
           onPress={onCardPressed}
           style={styles.body}
         >
@@ -183,8 +182,7 @@ Card.propTypes = {
   onOpenDetails: PropTypes.func,
   meaningMnemonic: PropTypes.string,
   readingMnemonic: PropTypes.string,
-  voiceControlled: PropTypes.bool,
-  quickMode: PropTypes.bool,
+  canPressCard: PropTypes.bool,
   allowSwipe: PropTypes.bool,
   largeTile: PropTypes.bool,
 };

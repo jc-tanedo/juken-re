@@ -2,7 +2,7 @@
  * Hook that controls a review session
  */
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import _ from 'lodash';
 import listToDict from 'src/utils/listToDict';
 import queueReviews from 'src/features/reviews/utils/queueReviews';
@@ -11,24 +11,25 @@ import { BACK_TO_BACK_MODE, MEANING, MEANING_FIRST, REVIEW_ORDER, isMeaningOnlyS
 import { useStoreState } from 'easy-peasy';
 import adjustQueue from 'src/features/reviews/utils/adjustQueue';
 
-export default (reviews, subjects) => {
-  const [queue, setQueue] = useState([]);
-  const [subjectsDict, setSubjectsDict] = useState({});
+function initialProgress(queue) {
+  return {
+    queue, unfinishedReviews: {}, completedReviews: {}, incorrectReviews: {},
+    incorrectMeanings: {}, incorrectReadings: {}, completedCards: {}, incorrectCards: {},
+  };
+}
 
-  // total
+export default (reviews, subjects) => {
+  const [progress, setProgress] = useState(() => initialProgress([]));
+  const latest = useRef(progress);
+  const [subjectsDict, setSubjectsDict] = useState({});
   const [totalReviews, setTotalReviews] = useState(0);
   const [totalCards, setTotalCards] = useState(0);
+  const { completedCards, completedReviews, unfinishedReviews, incorrectCards, incorrectReviews } = progress;
 
-  // review stats
-  const [unfinishedReviews, setUnfinishedReviews] = useState({});
-  const [completedReviews, setCompletedReviews] = useState({});
-  const [incorrectReviews, setIncorrectReviews] = useState({});
-  const [incorrectMeanings, setIncorrectMeanings] = useState({});
-  const [incorrectReadings, setIncorrectReadings] = useState({});
-
-  // cards stats
-  const [completedCards, setCompletedCards] = useState({});
-  const [incorrectCards, setIncorrectCards] = useState({});
+  function updateProgress(next) {
+    latest.current = next;
+    setProgress(next);
+  }
 
   // Sort reading-meaning card pairs back-to-back according to the review order
   const userSettings = useStoreState(state => state?.session?.userSettings);
@@ -39,7 +40,7 @@ export default (reviews, subjects) => {
   const reviewOrder = _.get(userSettings, REVIEW_ORDER);
   // Re-sort queue when the relevant user settings change
   useEffect(() => {
-    setQueue(adjustQueue(queue, backToBackMode, meaningFirst, reviewOrder, { reviewStatsDict, srsDict }));
+    updateProgress({ ...latest.current, queue: adjustQueue(latest.current.queue, backToBackMode, meaningFirst, reviewOrder, { reviewStatsDict, srsDict }) });
   }, [
     backToBackMode,
     meaningFirst,
@@ -50,22 +51,13 @@ export default (reviews, subjects) => {
   useEffect(() => {
     if (_.isNil(reviews) || _.isNil(subjects)) return;
 
-    // reset stats
-    setUnfinishedReviews({});
-    setCompletedReviews({});
-    setIncorrectReviews({});
-    setIncorrectMeanings({});
-    setIncorrectReadings({});
-    setCompletedCards({});
-    setIncorrectCards({});
-
     // set reviews and subject data
     setSubjectsDict(listToDict(subjects));
     setTotalReviews(reviews ? reviews.length : 0);
 
     // create queue
     const _queue = queueReviews(reviews, subjects);
-    setQueue(adjustQueue(_queue, backToBackMode, meaningFirst, reviewOrder, { reviewStatsDict, srsDict }));
+    updateProgress(initialProgress(adjustQueue(_queue, backToBackMode, meaningFirst, reviewOrder, { reviewStatsDict, srsDict })));
     setTotalCards(_queue.length);
   }, [
     reviews,
@@ -130,67 +122,33 @@ export default (reviews, subjects) => {
 
   // submit answer for the top of the queue item
   const submitAnswer = (queueItem, correct, onReviewComplete) => {
+    const previous = latest.current;
+    const queue = previous.queue;
+    const currentIndex = queue.indexOf(queueItem);
+    if (currentIndex < 0) return;
+
     const { id, review, reviewType } = queueItem;
-    const reviewId = _.get(review, 'id');
-    const subjectId = _.get(review, 'data.subject_id');
-    const subject = _.get(subjectsDict, subjectId);
-    const subjectType = _.get(subject, 'object');
-    let isReviewCompleted = false;
-    
-    // if answered correctly, record review tmp val
+    const reviewId = review.id;
+    const subject = subjectsDict[review.data.subject_id];
+    const isReviewCompleted = correct && (isMeaningOnlySubject(subject?.object) || previous.unfinishedReviews[reviewId]);
+    const next = { ...previous };
+
     if (correct) {
-
-      // Radicals and kana-only vocabulary have a single review type (meaning),
-      // so they complete immediately; kanji and standard vocabulary require both meaning and reading.
-      if (isMeaningOnlySubject(subjectType)) isReviewCompleted = true;
-      else isReviewCompleted = !!unfinishedReviews[reviewId];
-      
-      // record review as (tmp) completed
-      const newUnfinishedReviews = { ...unfinishedReviews };
-      if (isReviewCompleted) { delete newUnfinishedReviews[reviewId] }
-      else { newUnfinishedReviews[reviewId] = true; }
-      setUnfinishedReviews(newUnfinishedReviews)
-
-      // a card is surely complete when answered correctly
-      const newCompletedCards = Object.assign({}, completedCards, { [id]: true });
-      setCompletedCards(newCompletedCards);
-    }
-
-    if (!correct) {
-      setIncorrectCards(Object.assign({}, incorrectCards, { [id]: true }));
-      setIncorrectReviews(Object.assign({}, incorrectReviews, { [reviewId]: true }));
-      const setobj = reviewType === MEANING ? incorrectMeanings : incorrectReadings;
-      const setfn = reviewType === MEANING ? setIncorrectMeanings : setIncorrectReadings;
-      setfn(Object.assign({}, setobj, { [reviewId]: (setobj[reviewId] || 0) + 1 }))
-    }
-
-    // set review as completed
-    if (isReviewCompleted) {
-
-      if (typeof onReviewComplete === 'function') {
-        onReviewComplete({
-          review,
-          incorrectMeanings: incorrectMeanings[reviewId],
-          incorrectReadings: incorrectReadings[reviewId],
-        })
+      next.completedCards = { ...previous.completedCards, [id]: true };
+      next.unfinishedReviews = { ...previous.unfinishedReviews };
+      if (isReviewCompleted) {
+        delete next.unfinishedReviews[reviewId];
+        next.completedReviews = { ...previous.completedReviews, [reviewId]: true };
+      } else {
+        next.unfinishedReviews[reviewId] = true;
       }
-      
-      setCompletedReviews(Object.assign({}, completedReviews, {
-        [reviewId]: true
-      }))
+    } else {
+      next.incorrectCards = { ...previous.incorrectCards, [id]: true };
+      next.incorrectReviews = { ...previous.incorrectReviews, [reviewId]: true };
+      const counts = reviewType === MEANING ? 'incorrectMeanings' : 'incorrectReadings';
+      next[counts] = { ...previous[counts], [reviewId]: (previous[counts][reviewId] || 0) + 1 };
     }
 
-    // removing reviewed item from the queue (and requeueing):
-    // the queue might be filtered (ie. with wrap up mode) so
-    // we can't assume the reviewed item is at zero index. we
-    // need to find the reviewed item in the queue
-
-    // find index of the current item
-    // useful information for maintaining back-to-back invariant
-    const currentIndex = queue.findIndex(i => (
-      i.id === id &&
-      i.reviewType === reviewType
-    ));
     // remove the current item
     const newQueue = queue.slice();
     newQueue.splice(currentIndex, 1);
@@ -228,34 +186,29 @@ export default (reviews, subjects) => {
       newQueue.splice(requeueIndex, 0, queueItem);
     }
 
-    // set the new queue
-    setQueue(newQueue);
-
+    next.queue = newQueue;
+    updateProgress(next);
+    if (isReviewCompleted) {
+      onReviewComplete?.({
+        review,
+        incorrectMeanings: next.incorrectMeanings[reviewId],
+        incorrectReadings: next.incorrectReadings[reviewId],
+      });
+    }
     return () => {
-      setQueue(queue);
-      setUnfinishedReviews(unfinishedReviews);
-      setCompletedReviews(completedReviews);
-      setIncorrectReviews(incorrectReviews);
-      setIncorrectMeanings(incorrectMeanings);
-      setIncorrectReadings(incorrectReadings);
-      setCompletedCards(completedCards);
-      setIncorrectCards(incorrectCards);
+      // Sorting preserves these maps. A later grade or session reset replaces them.
+      if (latest.current.completedCards === next.completedCards && latest.current.incorrectCards === next.incorrectCards) {
+        updateProgress(previous);
+      }
     };
   };
 
   return {
+    ...progress,
     stats,
-    queue,
     submitAnswer,
     subjectsDict,
     totalCards,
     totalReviews,
-    completedCards,
-    unfinishedReviews,
-    completedReviews,
-    incorrectCards,
-    incorrectReviews,
-    incorrectMeanings,
-    incorrectReadings,
   };
 };

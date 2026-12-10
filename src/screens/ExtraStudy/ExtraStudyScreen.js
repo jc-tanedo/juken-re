@@ -227,8 +227,6 @@ const ExtraStudyScreen = ({ demo = false } = {}) => {
             token={token}
             preferredVoiceActorId={preferredVoiceActorId}
             speechModeLabel={activeSpeechMode.label}
-            skipMode={skipMode}
-            quickMode={quickMode}
             deckStyle={styles.deck}
             layout={layout}
             cardSide={unfoldedCardSide}

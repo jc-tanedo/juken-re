@@ -97,9 +97,13 @@ export default function useStudyDeck({
   const showGrades = manualActive && (tabletop
     ? manuallyRevealed
     : buttons && Boolean(manuallyRevealed || (skipMode && quickMode)));
+  const canGradeWithKeys = manualActive && Boolean(manuallyRevealed || skipMode);
   const manual = {
     revealed: manuallyRevealed,
-    allowSwipe: answerInputMode !== ANSWER_INPUT_BUTTONS,
+    canPressCard: manualActive && Boolean(manuallyRevealed || quickMode),
+    quickReveal: Boolean(quickMode),
+    canGradeWithKeys,
+    allowSwipe: canGradeWithKeys && answerInputMode !== ANSWER_INPUT_BUTTONS,
     showActionBar: manualActive && !tabletop && (buttons || !quickMode),
     showReveal: manualActive && !manuallyRevealed && !showGrades && Boolean(tabletop || buttons || !quickMode),
     showGrades,

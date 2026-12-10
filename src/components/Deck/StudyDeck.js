@@ -28,8 +28,6 @@ const StudyDeck = ({
   token,
   preferredVoiceActorId,
   speechModeLabel,
-  skipMode,
-  quickMode,
   deckStyle,
   onOpenVoiceSettings,
   layout,
@@ -70,7 +68,7 @@ const StudyDeck = ({
       cards={cards}
       swipe={voice.state.swipe}
       interactive={!voiceControlsCard}
-      allowSkipping={skipMode}
+      canGradeWithKeys={manual.canGradeWithKeys}
       allowSwipe={allowSwipe}
       onReveal={manual.reveal}
       revealed={manual.revealed}
@@ -113,8 +111,7 @@ const StudyDeck = ({
             ) : undefined}
             meaningMnemonic={meaningMnemonic}
             readingMnemonic={readingMnemonic}
-            voiceControlled={voiceControlsCard}
-            quickMode={quickMode}
+            canPressCard={props.isFirstCard && manual.canPressCard}
             allowSwipe={allowSwipe}
             largeTile={useSideCompanion}
           />
@@ -146,7 +143,7 @@ const StudyDeck = ({
           />
         </View>
       ) : manual.showReveal && (
-        !quickMode ? (
+        !manual.quickReveal ? (
           <LongPressButton
             key={topCard?.id || 'reveal'}
             text="Reveal"
@@ -242,8 +239,6 @@ StudyDeck.propTypes = {
   token: PropTypes.string,
   preferredVoiceActorId: PropTypes.number,
   speechModeLabel: PropTypes.string,
-  skipMode: PropTypes.bool,
-  quickMode: PropTypes.bool,
   deckStyle: PropTypes.any,
   onOpenVoiceSettings: PropTypes.func,
   layout: PropTypes.object,
